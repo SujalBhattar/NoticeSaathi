@@ -2,60 +2,78 @@
 
 **Understand notices. Organize tasks. Never miss what matters.**
 
-NoticeSaathi turns institutional PDF notices into clear explanations, actionable checklists, and a document-grounded Q&A experience.
+NoticeSaathi is a student-focused academic notice workspace. It turns institutional PDF notices into a readable source, AI-assisted explanations, document-grounded Q&A, and a persistent action list.
 
-## Features
+## What it does
 
-- Upload and extract text from PDF notices.
-- Generate simple explanations with a local Ollama model.
-- Ask questions about the uploaded notice.
-- Generate an action plan covering tasks, deadlines, documents, fees, and intended audience.
-- Choose English, Hindi, or Bengali for AI responses.
-- Download extracted text and generated action plans.
+- **PDF intake:** extracts selectable text from PDF notices and preserves page markers.
+- **Plain-language explanation:** uses a local Ollama model to explain purpose, audience, instructions, conditions, and missing details.
+- **Grounded Q&A:** answers questions from the selected notice and asks the model to cite page markers.
+- **Date radar:** detects explicit calendar dates and retains the sentence that contained each date. Numeric dates are interpreted as DD/MM/YYYY for Indian notices.
+- **Action list:** save tasks, optional due dates, evidence notes, and completion state.
+- **Notice library:** stores extracted notices and tasks in a local SQLite database across app restarts.
+- **Languages:** English, Hindi, and Bengali AI responses.
 
-## Tech stack
+## Stack
 
-- Python 3.13+
+- Python 3.10+
 - Streamlit
 - pypdf
-- Ollama (local inference; default model: `qwen3.5:4b`)
+- SQLite
+- Ollama local inference (default model: `qwen3.5:4b`)
 
-## Run locally
+## Run on Windows
 
-1. Install [Ollama](https://ollama.com/) and download the model:
+1. Install [Ollama](https://ollama.com/) and fetch the model:
 
-   ```bash
+   ```powershell
    ollama pull qwen3.5:4b
    ```
 
-2. Create and activate a virtual environment:
+2. Open this repository in VS Code. In its terminal:
 
    ```powershell
    py -3.13 -m venv .venv
-   .\.venv\Scripts\Activate.ps1
+   .\.venv\Scripts\python.exe -m pip install -r requirements.txt
    ```
 
-3. Install dependencies:
+3. Make sure Ollama is running. If it is not already running, start it in a separate terminal:
 
    ```powershell
-   python -m pip install -r requirements.txt
+   ollama serve
    ```
 
-4. Start Ollama, then run:
+4. Start NoticeSaathi:
 
    ```powershell
-   python -m streamlit run app.py
+   .\.venv\Scripts\python.exe -m streamlit run app.py
    ```
 
-The app expects Ollama at `http://localhost:11434`. You can override this with the `OLLAMA_BASE_URL` environment variable.
+The app uses `http://localhost:11434` by default. Configure a different Ollama endpoint or model with environment variables:
 
-## Important limitations
+- `OLLAMA_BASE_URL`
+- `OLLAMA_MODEL`
+- `NOTICE_MAX_CHARS` (default: 12000)
+- `NOTICE_DB_PATH` (default: `data/noticesaathi.db`)
 
-- Text-based PDFs are supported. Scanned PDFs need OCR, which is not included yet.
-- AI answers are limited to the extracted text that fits the configured context window. Very long notices may need chunking.
-- Always verify important dates, fees, and requirements against the original notice.
-- The default local Ollama setup is intended for local demos. A public deployment needs a separately configured inference service; a cloud-hosted app cannot access your laptop's localhost Ollama server.
+## Run tests
+
+```powershell
+py -3.13 -m unittest discover -s tests -v
+```
+
+## Data and privacy
+
+Uploaded PDFs are processed by the app. Extracted notice text, filenames, and action items are stored in the local SQLite database at `data/noticesaathi.db` by default. The original PDF bytes are not stored by this application. Ollama inference is local when the default endpoint is used. Do not upload confidential documents to an endpoint you do not control.
+
+## Current limitations
+
+- **Scanned PDFs:** OCR is not included. The PDF must contain selectable text.
+- **Long documents:** the current AI request includes up to the configured character limit. A future retrieval/chunking layer is needed for very long notices.
+- **Date detection:** dates are surfaced with their original sentence, but this is a detection aid, not a legal or administrative interpretation. Check the notice itself, especially when formats are unclear.
+- **AI reliability:** the model can still make mistakes. Verify deadlines, eligibility, fees, and required documents against the original notice.
+- **Public hosting:** a cloud app cannot call Ollama running on a student's laptop through `localhost`. A public deployment needs a separately reachable inference service with appropriate access controls. Never expose an unauthenticated Ollama server to the public internet.
 
 ## Project status
 
-Early hackathon prototype. Features and reliability are actively being developed.
+Hackathon build in progress. Local persistence, PDF extraction, date detection, local AI, Q&A, and task tracking are implemented. Run the app and tests on the target machine before presenting a live demo.
