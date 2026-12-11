@@ -36,15 +36,31 @@ def _terms(text: str) -> list[str]:
     ]
 
 
+def _spread_pages(pages: list[tuple[int, str]], max_pages: int) -> list[tuple[int, str]]:
+    """Choose representative pages across the full notice when no query terms exist."""
+    if len(pages) <= max_pages:
+        return pages
+    if max_pages <= 1:
+        return [pages[0]]
+    indexes = {
+        round(index * (len(pages) - 1) / (max_pages - 1))
+        for index in range(max_pages)
+    }
+    return [pages[index] for index in sorted(indexes)]
+
+
 def retrieve_relevant_pages(document: str, query: str, max_pages: int = 7) -> str:
-    """Return the highest-signal pages in original order, retaining page citations."""
+    """Return high-signal pages in original order, retaining original page citations."""
     pages = split_pages(document)
+    if not pages:
+        return ""
+    max_pages = max(1, max_pages)
     if len(pages) <= max_pages:
         return document
 
     query_terms = Counter(_terms(query))
     if not query_terms:
-        chosen = pages[:max_pages]
+        chosen = _spread_pages(pages, max_pages)
     else:
         scored = []
         for page_number, body in pages:
@@ -54,7 +70,7 @@ def retrieve_relevant_pages(document: str, query: str, max_pages: int = 7) -> st
         ranked = sorted(scored, key=lambda item: (-item[0], item[1]))
         positive = [item for item in ranked if item[0] > 0]
         if not positive:
-            chosen = pages[:max_pages]
+            chosen = _spread_pages(pages, max_pages)
         else:
             chosen = [(number, body) for _, number, body in positive[:max_pages]]
     chosen.sort(key=lambda item: item[0])
