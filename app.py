@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import csv
+import io
 import json
 import re
 from datetime import date
@@ -172,6 +174,12 @@ elif page == "Analyze a notice":
         x.metric("Pages", notice["page_count"])
         y.metric("Characters", f"{len(notice['extracted_text']):,}")
         z.metric("Explicit dates found", len(__import__("utils.documents", fromlist=["extract_dates"]).extract_dates(notice["extracted_text"])))
+        st.download_button(
+            "⬇ Download extracted notice text",
+            data=notice["extracted_text"],
+            file_name=f"{notice['filename'].rsplit('.', 1)[0]}_extracted.txt",
+            mime="text/plain",
+        )
         with st.expander("Preview extracted text with page markers"):
             st.text(notice["extracted_text"][:14000])
         st.markdown("### Plain-language explanation")
@@ -281,6 +289,19 @@ elif page == "My action list":
                 else:
                     st.warning("Enter an action before saving.")
         tasks = list_tasks(notice["id"])
+        if tasks:
+            csv_buffer = io.StringIO()
+            writer = csv.writer(csv_buffer)
+            writer.writerow(["Task", "Due date", "Completed", "Evidence"])
+            for task in tasks:
+                writer.writerow([task["title"], task["due_date"] or "", "Yes" if task["completed"] else "No", task["evidence"]])
+            st.download_button(
+                "⬇ Export action list (CSV)",
+                data=csv_buffer.getvalue().encode("utf-8-sig"),
+                file_name="noticesaathi_action_list.csv",
+                mime="text/csv",
+                use_container_width=True,
+            )
         total = len(tasks)
         completed = sum(int(t["completed"]) for t in tasks)
         st.progress(completed / total if total else 0)
