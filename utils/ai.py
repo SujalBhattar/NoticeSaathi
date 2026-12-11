@@ -6,6 +6,8 @@ import os
 import urllib.error
 import urllib.request
 
+from utils.retrieval import retrieve_relevant_pages
+
 OLLAMA_BASE_URL = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434").rstrip("/")
 OLLAMA_MODEL = os.getenv("OLLAMA_MODEL", "qwen3.5:4b")
 MAX_DOCUMENT_CHARS = int(os.getenv("NOTICE_MAX_CHARS", "12000"))
