@@ -28,6 +28,7 @@ class DatabaseTests(unittest.TestCase):
 
         database.set_task_completed(task_id, True)
         self.assertEqual(database.list_tasks(notice_id)[0]["completed"], 1)
+        self.assertEqual(database.list_all_tasks()[0]["filename"], "notice.pdf")
 
         database.delete_task(task_id)
         self.assertEqual(database.list_tasks(notice_id), [])
