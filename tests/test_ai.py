@@ -28,7 +28,7 @@ class NoticeAITests(unittest.TestCase):
             {"role": "user", "content": "What is the deadline?"},
             {"role": "assistant", "content": "I will check the notice."},
         ]
-        ask_notice_ai("[Page 2]\nDeadline: 15 January 2027.", "Answer the follow-up", history)
+        ask_notice_ai("[Page 2]\nDeadline: 15 January 2027.", "Answer the follow-up", history=history)
         payload = json.loads(urlopen.call_args.args[0].data.decode("utf-8"))
         self.assertEqual([m["role"] for m in payload["messages"]], ["system", "user", "assistant", "user"])
 
