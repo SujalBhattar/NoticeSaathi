@@ -25,6 +25,12 @@ class RetrievalTests(unittest.TestCase):
         self.assertNotIn("[Page 1]", selected)
         self.assertLessEqual(selected.count("[Page "), 3)
 
+    def test_generic_summary_samples_across_entire_notice(self):
+        selected = retrieve_relevant_pages(self.document, "Explain this notice", max_pages=4)
+        self.assertIn("[Page 1]", selected)
+        self.assertIn("[Page 12]", selected)
+        self.assertLessEqual(selected.count("[Page "), 4)
+
     def test_short_document_is_returned_unchanged(self):
         short = "[Page 1]\nHello"
         self.assertEqual(retrieve_relevant_pages(short, "hello"), short)
