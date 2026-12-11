@@ -80,3 +80,9 @@ Uploaded PDFs are processed by the app. Extracted notice text, filenames, and ac
 ## Project status
 
 Hackathon build. Local persistence, PDF extraction, page-level retrieval, date detection, local AI, Q&A, action drafting, task tracking, deadline overview, and exports are implemented. GitHub Actions runs compile checks and unit tests on pushes. Complete a live test with the target laptop, Ollama model, and a real non-confidential notice before presenting.
+
+## Hackathon materials
+
+- [Timed demo script](docs/DEMO_SCRIPT.md)
+- [10-slide pitch deck outline](docs/PITCH_DECK_OUTLINE.md)
+- [Deployment notes](docs/DEPLOYMENT.md)
