@@ -52,9 +52,9 @@ def extract_dates(text: str) -> list[dict[str, Any]]:
             try:
                 if index == 0:
                     first, second, year = map(int, groups)
-                    # Numeric dates are ambiguous internationally. Preserve both possibilities
-                    # only when they differ; ISO interpretation is not silently assumed.
-                    date_value = _make_date(year, second, first) if first > 12 else _make_date(year, first, second)
+                    # NoticeSaathi targets Indian institutions: numeric dates are read as DD/MM/YYYY.
+                    # Month-name dates are preferred in notices because they are less ambiguous.
+                    date_value = _make_date(year, second, first)
                 elif index == 1:
                     day, month_name, year = groups
                     month = next(v for k, v in MONTHS.items() if month_name.lower().startswith(k))
