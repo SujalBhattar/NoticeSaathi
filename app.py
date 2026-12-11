@@ -319,7 +319,8 @@ elif page == "My action list":
                     st.error(f"Could not safely read the suggested tasks: {exc}")
         with st.form("new_task_form", clear_on_submit=True):
             title = st.text_input("Action to complete", placeholder="e.g. Submit the scholarship application")
-            due = st.date_input("Due date (optional)", value=None)
+            has_due_date = st.checkbox("Set a due date")
+            due = st.date_input("Due date", value=date.today()) if has_due_date else None
             evidence = st.text_input("Evidence / page reference (optional)", placeholder="e.g. Page 2, paragraph 3")
             submitted = st.form_submit_button("＋ Add action item", type="primary", use_container_width=True)
             if submitted:
