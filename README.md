@@ -46,7 +46,15 @@ NoticeSaathi is a student-focused academic notice workspace. It turns institutio
    ollama serve
    ```
 
-4. Start NoticeSaathi:
+4. Run the pre-demo environment check:
+
+   ```powershell
+   .\.venv\Scripts\python.exe scripts\doctor.py
+   ```
+
+   This checks Python dependencies, SQLite read/write, and the configured Ollama model.
+
+5. Start NoticeSaathi:
 
    ```powershell
    .\.venv\Scripts\python.exe -m streamlit run app.py
