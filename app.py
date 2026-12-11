@@ -5,6 +5,9 @@ import re
 from datetime import date
 
 import streamlit as st
+from dotenv import load_dotenv
+
+load_dotenv()
 
 from utils.ai import AIError, OLLAMA_MODEL, ask_notice_ai
 from utils.database import (
