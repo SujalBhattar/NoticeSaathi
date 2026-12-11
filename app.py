@@ -1,7 +1,8 @@
 from __future__ import annotations
 
-import os
-from datetime import date, datetime
+import json
+import re
+from datetime import date
 
 import streamlit as st
 
@@ -224,6 +225,46 @@ elif page == "My action list":
         st.info("Select or upload a notice before creating tasks.")
     else:
         st.caption(f"Tasks linked to **{notice['filename']}**")
+        st.warning("AI suggestions are drafts. Check every task and due date against the original notice.")
+        if st.button("✨ Draft action items from this notice", type="primary", use_container_width=True):
+            draft_text = ai_call(
+                "Extract only concrete actions a student must take. Return ONLY a JSON array. "
+                "Each item must have keys: title (short action), due_date (YYYY-MM-DD only when "
+                "the notice explicitly gives an unambiguous date, otherwise null), evidence "
+                "(short exact supporting sentence and page marker). Do not create generic advice. "
+                "If there are no clear actions, return []. Do not infer dates.",
+                language,
+            )
+            if draft_text:
+                try:
+                    cleaned = re.sub(r"^\s*```(?:json)?|\`\`\`\s*$", "", draft_text.strip(), flags=re.I)
+                    start, end = cleaned.find("["), cleaned.rfind("]")
+                    if start < 0 or end < start:
+                        raise ValueError("The model did not return a JSON task list.")
+                    suggestions = json.loads(cleaned[start:end + 1])
+                    if not isinstance(suggestions, list):
+                        raise ValueError("The model response was not a task list.")
+                    saved = 0
+                    for item in suggestions[:15]:
+                        if not isinstance(item, dict) or not str(item.get("title", "")).strip():
+                            continue
+                        due_value = item.get("due_date")
+                        if not isinstance(due_value, str) or not re.fullmatch(r"\d{4}-\d{2}-\d{2}", due_value):
+                            due_value = None
+                        else:
+                            try:
+                                date.fromisoformat(due_value)
+                            except ValueError:
+                                due_value = None
+                        add_task(notice["id"], str(item["title"])[:240], due_value, str(item.get("evidence", ""))[:500])
+                        saved += 1
+                    if saved:
+                        st.success(f"Added {saved} suggested action items. Review them below.")
+                        st.rerun()
+                    else:
+                        st.info("No concrete student actions were found in this notice.")
+                except (ValueError, json.JSONDecodeError) as exc:
+                    st.error(f"Could not safely read the suggested tasks: {exc}")
         with st.form("new_task_form", clear_on_submit=True):
             title = st.text_input("Action to complete", placeholder="e.g. Submit the scholarship application")
             due = st.date_input("Due date (optional)", value=None)
