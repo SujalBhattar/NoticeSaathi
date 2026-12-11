@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import csv
+import hashlib
 import io
 import json
 import re
@@ -13,7 +14,7 @@ load_dotenv()
 
 from utils.ai import AIError, OLLAMA_MODEL, ask_notice_ai
 from utils.database import (
-    add_task, delete_task, get_notice, init_db, list_notices, list_tasks,
+    add_task, delete_task, get_notice, init_db, list_all_tasks, list_notices, list_tasks,
     save_notice, set_task_completed,
 )
 from utils.documents import read_pdf
@@ -121,6 +122,10 @@ if page == "Overview":
     st.subheader("A calmer way to handle campus notices")
     notices = list_notices()
     selected = current_notice()
+    all_tasks = list_all_tasks()
+    today = date.today().isoformat()
+    overdue = [task for task in all_tasks if task["due_date"] and task["due_date"] < today and not task["completed"]]
+    upcoming = [task for task in all_tasks if task["due_date"] and today <= task["due_date"] <= date.fromordinal(date.today().toordinal() + 7).isoformat() and not task["completed"]]
     tasks = list_tasks(selected["id"]) if selected else []
     done = sum(int(t["completed"]) for t in tasks)
     a, b, c, d = st.columns(4)
@@ -128,6 +133,15 @@ if page == "Overview":
     b.metric("Current notice pages", selected["page_count"] if selected else 0)
     c.metric("Action items", len(tasks))
     d.metric("Completed", f"{done}/{len(tasks)}")
+    e, f = st.columns(2)
+    e.metric("Overdue across library", len(overdue))
+    f.metric("Due in next 7 days", len(upcoming))
+    if overdue:
+        st.error(f"{len(overdue)} unfinished task(s) are past their due date.")
+    if upcoming:
+        with st.expander("Upcoming deadlines"):
+            for task in upcoming:
+                st.markdown(f"- **{task['due_date']}** · {task['title']}  \n  <span class='small-muted'>{task['filename']}</span>", unsafe_allow_html=True)
     st.write("")
     left, right = st.columns([1.2, 1])
     with left:
@@ -156,6 +170,31 @@ elif page == "Analyze a notice":
     st.subheader("Upload and understand a notice")
     st.write("Start with a text-based PDF from your school, college, examination board, scholarship office or event team.")
     uploaded = st.file_uploader("Choose a PDF notice", type=["pdf"], help="Scanned image-only PDFs are not supported yet.")
+    if st.button("✨ Load a sample college notice", help="Adds a clearly labelled fictional sample so you can explore the workflow without uploading a file."):
+        sample_text = """[Page 1]
+NORTHSTAR INSTITUTE OF TECHNOLOGY
+STUDENT AFFAIRS OFFICE
+NOTICE: Merit Scholarship Applications 2027
+
+Eligible undergraduate students may apply for the Northstar Merit Scholarship for the 2027 academic year.
+Applicants must submit the completed application form, latest semester marksheet, and family income certificate.
+The last date to submit the application is 15 January 2027.
+Applications must be submitted to the Student Affairs Office.
+
+[Page 2]
+SELECTION AND CONTACT
+
+Shortlisted applicants will be contacted by the institute after document verification.
+Incomplete applications may not be considered.
+For clarification, contact the Student Affairs Office during regular working hours.
+The scholarship amount and final selection date are not specified in this sample notice.
+"""
+        digest = hashlib.sha256(sample_text.encode("utf-8")).hexdigest()
+        sample_id = save_notice(digest, "DEMO - Northstar Merit Scholarship 2027 (fictional).txt", sample_text, 2)
+        set_active_notice(sample_id)
+        st.success("Fictional sample loaded. You can now test dates, Q&A, and action tracking.")
+        st.rerun()
+
     if uploaded:
         raw = uploaded.getvalue()
         try:
