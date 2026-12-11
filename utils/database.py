@@ -89,6 +89,15 @@ def list_tasks(notice_id: int):
         ).fetchall()
 
 
+def list_all_tasks():
+    with connect() as db:
+        return db.execute(
+            """SELECT tasks.*, notices.filename
+               FROM tasks JOIN notices ON notices.id = tasks.notice_id
+               ORDER BY completed ASC, due_date IS NULL, due_date ASC, tasks.id DESC"""
+        ).fetchall()
+
+
 def set_task_completed(task_id: int, completed: bool):
     with connect() as db:
         db.execute("UPDATE tasks SET completed=? WHERE id=?", (int(completed), task_id))
