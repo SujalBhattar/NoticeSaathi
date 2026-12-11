@@ -8,10 +8,13 @@ NoticeSaathi is a student-focused academic notice workspace. It turns institutio
 
 - **PDF intake:** extracts selectable text from PDF notices and preserves page markers.
 - **Plain-language explanation:** uses a local Ollama model to explain purpose, audience, instructions, conditions, and missing details.
-- **Grounded Q&A:** answers questions from the selected notice and asks the model to cite page markers.
+- **Grounded Q&A:** selects relevant pages from longer notices, answers from those source pages, and asks the model to cite page markers.
 - **Date radar:** detects explicit calendar dates and retains the sentence that contained each date. Numeric dates are interpreted as DD/MM/YYYY for Indian notices.
 - **Action list:** save tasks, optional due dates, evidence notes, and completion state.
 - **Notice library:** stores extracted notices and tasks in a local SQLite database across app restarts.
+- **Deadline dashboard:** surfaces overdue tasks and deadlines due in the next seven days across the saved library.
+- **Exports:** download extracted notice text and action lists as CSV.
+- **Sample experience:** load a clearly labelled fictional college notice to explore the workflow without uploading a document.
 - **Languages:** English, Hindi, and Bengali AI responses.
 
 ## Stack
@@ -76,4 +79,4 @@ Uploaded PDFs are processed by the app. Extracted notice text, filenames, and ac
 
 ## Project status
 
-Hackathon build in progress. Local persistence, PDF extraction, date detection, local AI, Q&A, and task tracking are implemented. Run the app and tests on the target machine before presenting a live demo.
+Hackathon build. Local persistence, PDF extraction, page-level retrieval, date detection, local AI, Q&A, action drafting, task tracking, deadline overview, and exports are implemented. GitHub Actions runs compile checks and unit tests on pushes. Complete a live test with the target laptop, Ollama model, and a real non-confidential notice before presenting.
