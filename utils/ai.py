@@ -32,10 +32,10 @@ When stating a fact, include its page marker such as [Page 2] if available."""
     messages = [{"role": "system", "content": system}]
     for item in (history or [])[-6:]:
         if item.get("role") in ("user", "assistant"):
-            messages.append({"role": item["role"], "content": str(item.get("content", ""))[:1500]})
+            relevant_document = retrieve_relevant_pages(document, instruction, max_pages=7)
     messages.append({
         "role": "user",
-        "content": f"NOTICE SOURCE TEXT:\n<notice>\n{document[:MAX_DOCUMENT_CHARS]}\n</notice>\n\nTASK:\n{instruction}",
+        "content": f"NOTICE SOURCE TEXT (relevant pages, original page numbers preserved):\\n<notice>\\n{relevant_document[:MAX_DOCUMENT_CHARS]}\\n</notice>\\n\\nTASK:\\n{instruction}",
     })
     payload = {
         "model": OLLAMA_MODEL,
