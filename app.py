@@ -69,6 +69,10 @@ def current_notice():
     notice_id = st.session_state.get("active_notice_id")
     return get_notice(int(notice_id)) if notice_id else None
 
+def open_notice_in_workspace(notice_id: int):
+    set_active_notice(notice_id)
+    st.session_state.nav_page = "Analyze a notice"
+
 def ai_call(instruction: str, language: str, history=None):
     notice = current_notice()
     if not notice:
@@ -88,7 +92,7 @@ with st.sidebar:
     st.markdown("## 📢 NoticeSaathi")
     st.caption("Your academic notice workspace")
     st.divider()
-    page = st.radio("WORKSPACE", NAV, label_visibility="collapsed")
+    page = st.radio("WORKSPACE", NAV, label_visibility="collapsed", key="nav_page")
     st.divider()
     language = st.selectbox("AI response language", LANGUAGES, index=0)
     st.caption("LOCAL AI ENGINE")
@@ -141,9 +145,7 @@ if page == "Overview":
         if selected:
             st.markdown(f"**{selected['filename']}**")
             st.caption(f"{selected['page_count']} pages · Added {selected['created_at'][:10]}")
-            if st.button("Open current notice", type="primary", use_container_width=True):
-                st.session_state["nav_jump"] = "Analyze a notice"
-                st.rerun()
+            st.button("Open current notice", type="primary", use_container_width=True, on_click=open_notice_in_workspace, args=(selected["id"],))
         else:
             st.info("Your workspace is ready. Upload your first notice from **Analyze a notice**.")
         st.markdown("### Important")
@@ -339,9 +341,7 @@ elif page == "Notice library":
                     c2.success("Active")
                 else:
                     c2.caption("Saved")
-                if c3.button("Open", key=f"open_notice_{item['id']}", use_container_width=True):
-                    set_active_notice(item["id"])
-                    st.rerun()
+                c3.button("Open", key=f"open_notice_{item['id']}", use_container_width=True, on_click=open_notice_in_workspace, args=(item["id"],))
 
 # -------------------------------- Footer --------------------------------
 st.divider()
