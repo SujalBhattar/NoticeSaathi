@@ -3,7 +3,7 @@
 ## Before recording
 
 - Run the app locally with Ollama already started and the configured model downloaded.
-- Prepare one non-confidential, text-based college or scholarship notice PDF.
+- Prepare one non-confidential, text-based college or scholarship notice PDF. If you do not have one, use the clearly labelled fictional sample notice built into the app.
 - Check that the notice has a few explicit dates and at least one student action.
 - Use a fresh local database if you want the library to look empty at the beginning.
 
@@ -16,7 +16,7 @@
 ### 0:20–0:45 | Upload and extract
 
 - Open **Analyze a notice**.
-- Upload the prepared PDF.
+- Upload the prepared PDF, or load the built-in fictional sample notice.
 - Show the page count, extracted character count, and page-marked text preview.
 - Point out that the source notice remains the reference.
 
