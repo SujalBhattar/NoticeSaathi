@@ -30,7 +30,7 @@ NoticeSaathi is a student-focused academic notice workspace. It turns institutio
    ollama pull qwen3.5:4b
    ```
 
-2. Open this repository in VS Code. In its terminal:
+2. Open this repository in VS Code. Optionally copy `.env.example` to `.env` and adjust the settings. In its terminal:
 
    ```powershell
    py -3.13 -m venv .venv
