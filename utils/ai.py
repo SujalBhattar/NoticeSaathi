@@ -93,7 +93,8 @@ Never invent a page number or claim that a page supports a fact unless its text 
     except (UnicodeDecodeError, json.JSONDecodeError) as exc:
         raise AIError("Ollama returned an unreadable response. Please retry.") from exc
 
-    answer = result.get("message", {}).get("content", "") if isinstance(result, dict) else ""
+    message = result.get("message") if isinstance(result, dict) else None
+    answer = message.get("content", "") if isinstance(message, dict) else ""
     if not isinstance(answer, str) or not answer.strip():
         raise AIError("The model returned an empty answer. Please retry.")
     return answer.strip()
