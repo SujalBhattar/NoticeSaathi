@@ -308,11 +308,13 @@ elif page == "My action list":
                     for item in suggestions[:15]:
                         if not isinstance(item, dict) or not str(item.get("title", "")).strip():
                             continue
+                        evidence_text = str(item.get("evidence", ""))[:500]
+                        if not validate_task_evidence(evidence_text, notice["extracted_text"]):
+                            continue
                         due_value = item.get("due_date")
                         if not isinstance(due_value, str) or not re.fullmatch(r"\d{4}-\d{2}-\d{2}", due_value):
                             due_value = None
                         else:
-                            evidence_text = str(item.get("evidence", ""))[:500]
                             if not validate_deadline_evidence(
                                 due_value, evidence_text, notice["extracted_text"]
                             ):
