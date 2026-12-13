@@ -3,7 +3,7 @@
 ## Before recording
 
 - Run the app locally with Ollama already started and the configured model downloaded.
-- Prepare one non-confidential, text-based college or scholarship notice PDF. If you do not have one, use the clearly labelled fictional sample notice built into the app.
+- Prepare one non-confidential college or scholarship notice PDF. If OCR is installed, a scanned PDF can also be used. Otherwise use a text-based PDF or the clearly labelled fictional sample notice built into the app.
 - Check that the notice has a few explicit dates and at least one student action.
 - Use a fresh local database if you want the library to look empty at the beginning.
 
@@ -50,5 +50,5 @@
 ## Honest demo notes
 
 - The default build runs AI locally through Ollama; a cloud-hosted Streamlit page cannot reach Ollama on a student's laptop.
-- Scanned image-only PDFs are not supported in this version.
+- Scanned PDFs require the optional OCR packages and the separate Tesseract application; verify OCR text against the original.
 - Always verify dates and requirements against the original notice.
