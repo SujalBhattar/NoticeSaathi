@@ -297,5 +297,23 @@ class DateExtractionTests(unittest.TestCase):
         self.assertNotIn("Students must", item["evidence"])
 
 
+    def test_expo_deadlines_are_classified_from_full_activity_phrases(self):
+        notice = (
+            "Registration opens 16 December 2026, 10:00 AM. "
+            "Last date for registration 5 January 2027, 11:59 PM. "
+            "Project abstracts must be uploaded separately under the Innovation Expo 2027 section by 8 January 2027, 5:00 PM. "
+            "Teams requiring electrical connections or special equipment must submit their requirements by 10 January 2027. "
+            "Shortlisted teams announcement 12 January 2027."
+        )
+        dates = {item["date"]: item for item in extract_dates(notice)}
+        self.assertEqual(dates["2027-01-05"]["classification"], "registration_deadline")
+        self.assertEqual(dates["2027-01-08"]["classification"], "abstract_submission_deadline")
+        self.assertEqual(dates["2027-01-10"]["classification"], "equipment_deadline")
+        self.assertIn("Project abstracts must be uploaded", dates["2027-01-08"]["evidence"])
+        self.assertNotIn("Teams requiring", dates["2027-01-08"]["evidence"])
+        self.assertIn("special equipment", dates["2027-01-10"]["evidence"])
+        self.assertNotIn("Shortlisted teams announcement", dates["2027-01-10"]["evidence"])
+
+
 if __name__ == "__main__":
     unittest.main()
