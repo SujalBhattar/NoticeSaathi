@@ -54,6 +54,33 @@ class DateExtractionTests(unittest.TestCase):
         dates = extract_dates("আবেদনের শেষ তারিখ ১৫ জানুয়ারি ২০২৭।")
         self.assertTrue(dates[0]["possibly_deadline"])
 
+    def test_task_evidence_requires_exact_quote_on_cited_page(self):
+        from utils.documents import validate_task_evidence
+
+        source = "[Page 1]\\nStudents must submit the signed form to the office."
+        self.assertTrue(validate_task_evidence(
+            "Students must submit the signed form to the office. [Page 1]", source
+        ))
+
+    def test_task_evidence_rejects_invented_or_wrong_page_quotes(self):
+        from utils.documents import validate_task_evidence
+
+        source = "[Page 1]\\nStudents must submit the signed form to the office."
+        self.assertFalse(validate_task_evidence(
+            "Students must submit the fee by Friday. [Page 1]", source
+        ))
+        self.assertFalse(validate_task_evidence(
+            "Students must submit the signed form to the office. [Page 2]", source
+        ))
+
+    def test_task_evidence_requires_page_marker(self):
+        from utils.documents import validate_task_evidence
+
+        source = "[Page 1]\\nStudents must submit the signed form to the office."
+        self.assertFalse(validate_task_evidence(
+            "Students must submit the signed form to the office.", source
+        ))
+
     def test_due_date_requires_explicit_deadline_evidence_and_valid_page(self):
         from utils.documents import validate_deadline_evidence
 
