@@ -287,9 +287,12 @@ elif page == "My action list":
             draft_text = ai_call(
                 "Extract only concrete actions a student must take. Return ONLY a JSON array. "
                 "Each item must have keys: title (short action), due_date (YYYY-MM-DD only when "
-                "the notice explicitly gives an unambiguous date, otherwise null), evidence "
-                "(short exact supporting sentence and page marker). Do not create generic advice. "
-                "If there are no clear actions, return []. Do not infer dates.",
+                "the notice explicitly states a deadline or last date for completing that exact "
+                "action, otherwise null), evidence (short exact supporting sentence and page marker). "
+                "Do NOT use an exam, event, orientation, opening, publication, or announcement date "
+                "as a task deadline. If the relationship between a date and the action is unclear, "
+                "set due_date to null. Do not create generic advice. If there are no clear actions, "
+                "return []. Do not infer dates.",
                 language,
             )
             if draft_text:
