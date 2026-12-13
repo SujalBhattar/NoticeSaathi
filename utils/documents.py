@@ -112,6 +112,19 @@ def extract_dates(text: str) -> list[dict[str, Any]]:
         right = min(right_candidates) if right_candidates else len(source)
         sentence = source[left + 1:right + (1 if right < len(source) else 0)].strip(" |;:-")
         if sentence and len(sentence) <= 190:
+            # PDF extraction can omit punctuation between a date row and the
+            # next instruction. Do not let that following instruction leak in.
+            date_offset = start - (left + 1)
+            next_instruction = re.search(
+                r"\\b(?:Students|Applicants|Candidates)\\s+(?:must|should|can|are)\\b",
+                sentence,
+                re.I,
+            )
+            if next_instruction and next_instruction.start() > date_offset:
+                sentence = sentence[:next_instruction.start()].strip(" |;:-")
+            next_section = re.search(r"\\b\\d+\\.\\s+(?=[A-Z])", sentence)
+            if next_section and next_section.start() > date_offset:
+                sentence = sentence[:next_section.start()].strip(" |;:-")
             context_words = re.sub(
                 r"\b\d{1,2}(?:st|nd|rd|th)?(?:\s*(?:-|–|—|to)\s*\d{1,2})?\s+"
                 r"[A-Za-z\u0900-\u097F\u0980-\u09FF]+\s+\d{4}\b|"
