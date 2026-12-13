@@ -10,7 +10,7 @@ NoticeSaathi is a student-focused academic notice workspace. It turns institutio
 - **Plain-language explanation:** uses a local Ollama model to explain purpose, audience, instructions, conditions, and missing details.
 - **Grounded Q&A:** selects relevant pages from longer notices using Unicode-normalized English, Hindi, and Bengali terms, preserves original page numbers, carries recent chat context into follow-up questions, and instructs the model to cite only supplied page markers.
 - **Date radar:** detects explicit calendar dates and retains the sentence that contained each date. Numeric dates are interpreted as DD/MM/YYYY for Indian notices. English, Hindi, and Bengali month names are supported.
-- **Action list:** save tasks, optional due dates, evidence notes, and completion state.
+- **Action list:** save tasks, optional due dates, evidence notes, and completion state. AI-drafted tasks are saved only when their exact supporting quote can be verified on the cited page; suggested due dates are kept only when that evidence explicitly identifies the same date as a deadline. Unsupported suggestions are skipped and explained.
 - **Notice library:** stores extracted notices and tasks in a local SQLite database across app restarts.
 - **Deadline dashboard:** surfaces overdue tasks and deadlines due in the next seven days across the saved library.
 - **Exports:** download extracted notice text and action lists as CSV.
