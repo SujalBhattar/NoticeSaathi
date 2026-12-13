@@ -25,7 +25,7 @@ st.set_page_config(
     page_title="NoticeSaathi | Your campus, made clearer",
     page_icon="📢",
     layout="wide",
-    initial_sidebar_state="expanded",
+    initial_sidebar_state="collapsed",
 )
 
 init_db()
@@ -41,7 +41,7 @@ st.markdown("""
 html, body, [class*="css"], .stApp { font-family:'Outfit',sans-serif; }
 .stApp { background:var(--paper); color:var(--ink); }
 [data-testid="stHeader"] { background:transparent; }
-[data-testid="stMainBlockContainer"] { max-width:1180px; padding-top:3.5rem; padding-bottom:4rem; position:relative; z-index:1; }
+[data-testid="stMainBlockContainer"] { max-width:100%; padding:3.5rem clamp(1rem,4vw,5rem) 4rem; position:relative; z-index:1; }
 h1,h2,h3 { font-family:'Bodoni Moda',Georgia,serif !important; font-weight:500 !important; color:var(--ink); letter-spacing:-.025em; }
 h2 { font-size:2.2rem !important; } h3 { font-size:1.5rem !important; }
 p, li { line-height:1.7; }
@@ -51,16 +51,13 @@ p, li { line-height:1.7; }
 .ball.pink { background:radial-gradient(circle at 66% 28%,#fdeee6 0 4%,#dfc2ae 25%,#cba994 65%,#a08a7b); }
 .ring { border:11px solid #c9c8ac; box-shadow:inset 2px 3px 4px #5a5d4040,2px 4px 5px #5a5d4040; }
 @keyframes drift { to { transform:translate(14px,-30px) rotate(25deg); } }
-[data-testid="stSidebar"] { background:#e2dccd; border-right:1px solid var(--line); }
-[data-testid="stSidebar"] [data-testid="stRadio"] label { width:100%; padding:.55rem .85rem; border-radius:999px; }
-[data-testid="stSidebar"] [data-testid="stRadio"] label:has(input:checked) { background:var(--sage); }
 .brand { font:600 1.5rem 'Outfit',sans-serif; letter-spacing:-.04em; }
 .brand b { color:var(--clay); }
-.hero { display:grid; grid-template-columns:1.25fr 1fr; gap:2rem; align-items:center; min-height:380px; border-top:1px solid var(--line); }
-.hero h1 { font-size:clamp(2.6rem,5vw,4.4rem); line-height:1.02; padding:0; margin:0 0 1.2rem; }
+.hero { display:grid; grid-template-columns:1.25fr 1fr; gap:2rem; align-items:center; min-height:max(380px, calc(100vh - 290px)); border-top:1px solid var(--line); }
+.hero h1 { font-size:clamp(2.6rem,5.6vw,7rem); line-height:1.02; padding:0; margin:0 0 1.2rem; }
 .hero h1 em { color:var(--moss); }
 .hero p { color:var(--muted); max-width:440px; margin:0; }
-.stack { position:relative; height:300px; }
+.stack { position:relative; height:300px; width:100%; max-width:640px; justify-self:end; }
 .sheet { position:absolute; padding:1.3rem 1.5rem; box-shadow:0 20px 40px #29382f1f; font:500 1.8rem/1.2 'Bodoni Moda',Georgia,serif; }
 .sheet.back { background:var(--sage); color:var(--moss); width:72%; height:220px; left:0; top:25px; transform:rotate(-6deg); }
 .sheet.front { background:var(--card); width:70%; height:200px; right:0; top:115px; transform:rotate(2deg); }
@@ -85,6 +82,12 @@ button:focus-visible { outline:3px solid var(--clay); outline-offset:2px; }
 [data-testid="stExpander"] details, [data-testid="stChatMessage"] { background:var(--card); border:1px solid var(--line); border-radius:8px; }
 [data-testid="stAlertContainer"] { background:#d9ddc6; }
 [data-testid="stAlertContainer"] p { color:var(--ink); }
+[data-testid="stSidebar"], [data-testid="stSidebarCollapsedControl"], [data-testid="stExpandSidebarButton"] { display:none; }
+.st-key-topbar [role="radiogroup"] { justify-content:center; gap:.3rem; }
+.st-key-topbar [role="radiogroup"] label { padding:.45rem .9rem; border-radius:999px; margin:0; }
+.st-key-topbar [data-testid="stRadioOption"] > div > div:not([data-testid="stMarkdownContainer"]) { display:none; }
+.st-key-topbar [role="radiogroup"] label:has(input:checked) { background:var(--sage); }
+.st-key-topbar [role="radiogroup"] label:focus-within { outline:2px solid var(--clay); }
 footer { visibility:hidden; }
 @media (max-width:800px) { .hero { grid-template-columns:1fr; padding-top:1.5rem; } .stack { display:none; } .sky { opacity:.35; } }
 @media (prefers-reduced-motion:reduce) { .sky i, .band div { animation:none; } }
@@ -126,26 +129,18 @@ def ai_call(instruction: str, language: str, history=None):
     return None
 
 # ------------------------------ Sidebar --------------------------------
-with st.sidebar:
-    st.markdown('<div class="brand">noticesaathi<b>.</b></div>', unsafe_allow_html=True)
-    st.caption("A little less chaos. A lot more clarity.")
-    st.divider()
-    page = st.radio("WORKSPACE", NAV, label_visibility="collapsed", key="nav_page")
-    st.divider()
-    language = st.selectbox("AI response language", LANGUAGES, index=0)
-    st.caption("LOCAL AI ENGINE")
-    st.markdown(f"**{OLLAMA_MODEL}**")
-    st.caption("Private local inference through Ollama")
-    active = current_notice()
-    st.divider()
-    if active:
-        st.success("Active notice")
-        st.caption(active["filename"])
-    else:
-        st.info("No notice selected")
+with st.container(key="topbar"):
+    brand, menu, lang = st.columns([1.2, 4, 1], vertical_alignment="center")
+    brand.markdown('<div class="brand">noticesaathi<b>.</b></div>', unsafe_allow_html=True)
+    page = menu.radio("Menu", NAV, horizontal=True, label_visibility="collapsed", key="nav_page")
+    language = lang.selectbox("AI response language", LANGUAGES, index=0, label_visibility="collapsed", help="AI response language")
+active = current_notice()
+if active:
+    st.caption(f"Active notice: {active['filename']}")
 
 # -------------------------------- Header --------------------------------
-st.markdown("""
+if page == "Overview":
+    st.markdown("""
 <section class="hero">
   <div>
     <h1>Less notice chaos.<br>More <em>clear next steps.</em></h1>
@@ -158,7 +153,7 @@ st.markdown("""
   </div>
 </section>
 <div class="band" aria-hidden="true"><div><span>Read the notice</span><b>✳</b><span>Find the dates</span><b>✳</b><span>Ask your doubts</span><b>✳</b><span>Track your tasks</span><b>✳</b></div><div><span>Read the notice</span><b>✳</b><span>Find the dates</span><b>✳</b><span>Ask your doubts</span><b>✳</b><span>Track your tasks</span><b>✳</b></div></div>
-""", unsafe_allow_html=True)
+    """, unsafe_allow_html=True)
 
 # -------------------------------- Overview ------------------------------
 if page == "Overview":
