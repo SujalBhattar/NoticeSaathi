@@ -8,7 +8,7 @@ NoticeSaathi is a student-focused academic notice workspace. It turns institutio
 
 - **PDF intake:** extracts selectable text from PDF notices and preserves page markers. Optional OCR recovers text from scanned pages.
 - **Plain-language explanation:** uses a local Ollama model to explain purpose, audience, instructions, conditions, and missing details.
-- **Grounded Q&A:** selects relevant pages from longer notices, preserves original page numbers, carries recent chat context into follow-up questions, and instructs the model to cite only supplied page markers.
+- **Grounded Q&A:** selects relevant pages from longer notices using Unicode-normalized English, Hindi, and Bengali terms, preserves original page numbers, carries recent chat context into follow-up questions, and instructs the model to cite only supplied page markers.
 - **Date radar:** detects explicit calendar dates and retains the sentence that contained each date. Numeric dates are interpreted as DD/MM/YYYY for Indian notices.
 - **Action list:** save tasks, optional due dates, evidence notes, and completion state.
 - **Notice library:** stores extracted notices and tasks in a local SQLite database across app restarts.
@@ -84,7 +84,7 @@ Uploaded PDFs are processed by the app. Extracted notice text, filenames, and ac
 ## Current limitations
 
 - **Scanned PDFs:** optional OCR uses PyMuPDF and Tesseract. Install `requirements-ocr.txt` plus the separate Tesseract application. OCR quality depends on scan clarity and installed language data; always verify recovered text and deadlines against the original.
-- **Long documents:** page-level retrieval selects relevant pages for focused questions and representative pages for broad explanations. Very long or unusually formatted notices can still require manual review.
+- **Long documents:** page-level retrieval selects relevant pages for focused questions using English, Hindi, and Bengali script-aware tokens, with rare terms weighted more strongly; broad explanations use representative pages. Very long or unusually formatted notices can still require manual review.
 - **Date detection:** dates are surfaced with their original sentence, but this is a detection aid, not a legal or administrative interpretation. Check the notice itself, especially when formats are unclear.
 - **AI reliability:** the model can still make mistakes. Verify deadlines, eligibility, fees, and required documents against the original notice.
 - **Public hosting:** a cloud app cannot call Ollama running on a student's laptop through `localhost`. A public deployment needs a separately reachable inference service with appropriate access controls. Never expose an unauthenticated Ollama server to the public internet.
