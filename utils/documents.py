@@ -116,13 +116,13 @@ def extract_dates(text: str) -> list[dict[str, Any]]:
             # next instruction. Do not let that following instruction leak in.
             date_offset = start - (left + 1)
             next_instruction = re.search(
-                r"\\b(?:Students|Applicants|Candidates)\\s+(?:must|should|can|are)\\b",
+                r"\b(?:Students|Applicants|Candidates)\s+(?:must|should|can|are)\b",
                 sentence,
                 re.I,
             )
             if next_instruction and next_instruction.start() > date_offset:
                 sentence = sentence[:next_instruction.start()].strip(" |;:-")
-            next_section = re.search(r"\\b\\d+\\.\\s+(?=[A-Z])", sentence)
+            next_section = re.search(r"\b\d+\.\s+(?=[A-Z])", sentence)
             if next_section and next_section.start() > date_offset:
                 sentence = sentence[:next_section.start()].strip(" |;:-")
             context_words = re.sub(
