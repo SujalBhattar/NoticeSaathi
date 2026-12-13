@@ -284,16 +284,29 @@ The scholarship amount and final selection date are not specified in this sample
                 if range_start and range_end:
                     range_key = (range_start, range_end)
                     if range_key in rendered_ranges:
-                        continue
-                    rendered_ranges.add(range_key)
-                    date_label = f"{range_start} to {range_end}"
+                        # A range endpoint may also have its own activity
+                        # (for example, prize distribution on the final day).
+                        if item.get("classification") == "event_period":
+                            continue
+                        date_label = item["date"]
+                    else:
+                        rendered_ranges.add(range_key)
+                        date_label = f"{range_start} to {range_end}"
                 else:
                     date_label = item["date"]
                 labels = {
-                    "opening_date": "Form opening",
+                    "opening_date": "Registration / form opening",
+                    "registration_deadline": "Registration deadline",
+                    "abstract_submission_deadline": "Abstract submission deadline",
+                    "equipment_deadline": "Equipment requirements deadline",
                     "submission_deadline": "Submission deadline",
                     "verification_window": "Verification window",
                     "correction_deadline": "Correction deadline",
+                    "announcement_date": "Announcement",
+                    "setup_date": "Setup and inspection",
+                    "prize_distribution": "Prize distribution",
+                    "event_period": "Event period",
+                    "event_date": "Event schedule",
                     "possible_deadline": "Possible deadline",
                     "date_mention": "Date mentioned",
                 }
