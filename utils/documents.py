@@ -91,8 +91,22 @@ def extract_dates(text: str) -> list[dict[str, Any]]:
         prefix_start = max(0, start - 100)
         suffix_end = min(len(source), end + 70)
         prefix = source[prefix_start:start]
-        suffix = source[end:suffix_end]
         near = source[prefix_start:suffix_end]
+
+        # If this is an ordinary sentence, keep the complete sentence. This
+        # also prevents a date-only duplicate after a full stop from inheriting
+        # evidence from the preceding sentence.
+        left = max(source.rfind(mark, 0, start) for mark in ".!?|;")
+        right_candidates = [
+            position for mark in ".!?|;"
+            if (position := source.find(mark, end)) >= 0
+        ]
+        right = min(right_candidates) if right_candidates else len(source)
+        sentence = source[left + 1:right + (1 if right < len(source) else 0)].strip(" |;:-")
+        if sentence and len(sentence) <= 190 and re.search(
+            r"[A-Za-z\u0900-\u097F\u0980-\u09FF]", sentence
+        ):
+            return re.sub(r"\\s+", " ", sentence), near
 
         # Prefer the nearest meaningful activity cue immediately before the date.
         nearest_cue = None
