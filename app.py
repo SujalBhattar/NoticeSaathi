@@ -315,7 +315,7 @@ elif page == "My action list":
                             rejected += 1
                             continue
                         due_value = item.get("due_date")
-                        if not isinstance(due_value, str) or not re.fullmatch(r"\\d{4}-\\d{2}-\\d{2}", due_value):
+                        if not isinstance(due_value, str) or not re.fullmatch(r"\d{4}-\d{2}-\d{2}", due_value):
                             due_value = None
                         elif not validate_deadline_evidence(
                             due_value, evidence_text, notice["extracted_text"]
