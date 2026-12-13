@@ -245,5 +245,29 @@ class DateExtractionTests(unittest.TestCase):
         ))
 
 
+    def test_header_date_is_not_clipped_after_long_institute_address(self):
+        prefix = (
+            "Riverdale Institute of Technology Academic Affairs Office, "
+            "Administrative Block, Main Campus, Kolkata, West Bengal, India "
+            "NOTICE NO. RIT/AA/2026/047 "
+        )
+        dates = extract_dates(prefix + "DATE: 12 December 2026 ISSUED BY: Registrar")
+        item = next(item for item in dates if item["date"] == "2026-12-12")
+        self.assertEqual(item["evidence"], "DATE: 12 December 2026")
+        self.assertNotIn("Administrative", item["evidence"])
+        self.assertNotIn("ISSUED BY", item["evidence"])
+
+    def test_long_opening_label_is_kept_without_following_instruction(self):
+        dates = extract_dates(
+            "The online examination form for the First-Semester End-Term Examination "
+            "will be available from 15 December 2026. Students must complete the form "
+            "and upload the required documents within the stated period."
+        )
+        item = next(item for item in dates if item["date"] == "2026-12-15")
+        self.assertIn("online examination form", item["evidence"])
+        self.assertIn("available from 15 December 2026", item["evidence"])
+        self.assertNotIn("Students must", item["evidence"])
+
+
 if __name__ == "__main__":
     unittest.main()
