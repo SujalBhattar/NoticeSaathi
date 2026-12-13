@@ -108,7 +108,17 @@ def extract_dates(text: str) -> list[dict[str, Any]]:
 
         if nearest_cue:
             excerpt_start = prefix_start + nearest_cue[1]
-            excerpt_end = min(len(source), end + 55)
+            excerpt_end = min(len(source), end + 70)
+            # Stop at the next activity cue so a flattened table row cannot
+            # contaminate this date's evidence with the following row.
+            following = []
+            tail = source[end:excerpt_end]
+            for _, pattern in cue_patterns:
+                match = pattern.search(tail)
+                if match:
+                    following.append(match.start())
+            if following:
+                excerpt_end = end + min(following)
             excerpt = source[excerpt_start:excerpt_end]
         else:
             # Keep evidence compact even when PDF table extraction flattens cells.
@@ -155,8 +165,11 @@ def extract_dates(text: str) -> list[dict[str, Any]]:
                         nearest = (match.end(), candidate_class)
             if nearest:
                 classification = nearest[1]
-            elif DEADLINE_WORDS.search(source[max(0, start - 65):min(len(source), end + 20)]):
-                classification = "possible_deadline"
+            else:
+                deadline_prefix = source[max(0, start - 100):start]
+                deadline_matches = list(DEADLINE_WORDS.finditer(deadline_prefix))
+                if deadline_matches and len(deadline_prefix) - deadline_matches[-1].end() <= 55:
+                    classification = "possible_deadline"
 
         is_deadline = classification in {
             "submission_deadline", "correction_deadline", "possible_deadline"
