@@ -128,16 +128,14 @@ def validate_task_evidence(evidence: str, source_text: str) -> bool:
     return bool(quote) and normalize(quote) in normalize(page_match.group(1))
 
 def validate_deadline_evidence(due_date: str, evidence: str, source_text: str) -> bool:
-    """Accept a suggested due date only when its quoted evidence supports it on a real page."""
-    if not all(isinstance(value, str) and value.strip() for value in (due_date, evidence, source_text)):
+    """Accept a date only when exact cited evidence identifies it as a deadline."""
+    if not isinstance(due_date, str) or not due_date.strip():
         return False
     try:
         date.fromisoformat(due_date)
     except ValueError:
         return False
-    page_markers = set(re.findall(r"\[Page\s+(\d+)\]", evidence, re.I))
-    source_pages = set(re.findall(r"^\[Page\s+(\d+)\]\s*$", source_text, re.I | re.M))
-    if not page_markers or not page_markers.intersection(source_pages):
+    if not validate_task_evidence(evidence, source_text):
         return False
     return any(
         item["date"] == due_date and item["possibly_deadline"]
