@@ -27,6 +27,33 @@ class DateExtractionTests(unittest.TestCase):
         self.assertEqual(dates[0]["date"], "2027-01-15")
         self.assertTrue(dates[0]["possibly_deadline"])
 
+
+    def test_ordinary_english_date_is_not_a_deadline(self):
+        dates = extract_dates("The orientation programme will begin on 15 January 2027.")
+        self.assertFalse(dates[0]["possibly_deadline"])
+        self.assertEqual(dates[0]["classification"], "date_mention")
+
+    def test_application_opening_date_is_not_a_deadline(self):
+        dates = extract_dates("Applications open on 15 January 2027.")
+        self.assertFalse(dates[0]["possibly_deadline"])
+
+    def test_explicit_closing_phrase_is_a_deadline_candidate(self):
+        dates = extract_dates("Applications close on 15 January 2027.")
+        self.assertTrue(dates[0]["possibly_deadline"])
+        self.assertEqual(dates[0]["classification"], "possible_deadline")
+
+    def test_hindi_ordinary_date_is_not_a_deadline(self):
+        dates = extract_dates("ओरिएंटेशन कार्यक्रम 15 जनवरी 2027 को शुरू होगा।")
+        self.assertFalse(dates[0]["possibly_deadline"])
+
+    def test_bengali_ordinary_date_is_not_a_deadline(self):
+        dates = extract_dates("ওরিয়েন্টেশন অনুষ্ঠান ১৫ জানুয়ারি ২০২৭ তারিখে শুরু হবে।")
+        self.assertFalse(dates[0]["possibly_deadline"])
+
+    def test_bengali_last_date_remains_a_deadline_candidate(self):
+        dates = extract_dates("আবেদনের শেষ তারিখ ১৫ জানুয়ারি ২০২৭।")
+        self.assertTrue(dates[0]["possibly_deadline"])
+
     def test_invalid_calendar_date_is_ignored(self):
         self.assertEqual(extract_dates("The deadline is 32/13/2027."), [])
 
