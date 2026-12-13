@@ -86,113 +86,84 @@ def extract_dates(text: str) -> list[dict[str, Any]]:
     ]
 
     def local_context(source: str, start: int, end: int) -> tuple[str, str]:
-        """Return a short evidence excerpt and nearby text used for classification."""
-        prefix_start = max(0, start - 100)
-        suffix_end = min(len(source), end + 70)
+        """Return a clean, date-specific excerpt and nearby text for classification."""
+        prefix_start = max(0, start - 260)
         prefix = source[prefix_start:start]
-        near = source[prefix_start:suffix_end]
+        near = source[max(0, start - 120):min(len(source), end + 90)]
 
-        # Notice headers often contain a standalone DATE: field. Keep that
-        # field intact instead of clipping the beginning of the issuing-office line.
-        header_date = re.search(r"\b(?:DATE|DATED)\s*:\s*$", prefix, re.I)
+        # Header dates can be preceded by long institute/address lines. Search a
+        # wider window and return only the DATE field, never a clipped address.
+        header_date = re.search(r"(?:^|\s)(?:DATE|DATED)\s*:\s*$", prefix, re.I)
         if header_date:
-            return (
-                re.sub(r"\s+", " ", source[prefix_start + header_date.start():end]).strip(),
-                near,
-            )
+            excerpt_start = prefix_start + header_date.start()
+            excerpt = source[excerpt_start:end]
+            return re.sub(r"\s+", " ", excerpt).strip(), near
 
-        # If this is an ordinary sentence, keep the complete sentence. This
-        # also prevents a date-only duplicate after a full stop from inheriting
-        # evidence from the preceding sentence.
-        left = max(source.rfind(mark, 0, start) for mark in ".!?|;")
-        right_candidates = [
-            position for mark in ".!?|;"
-            if (position := source.find(mark, end)) >= 0
+        cue_patterns = [
+            ("correction_deadline", re.compile(
+                r"\b(?:correction window|corrections? (?:close|deadline)|"
+                r"last date for corrections?)\b", re.I)),
+            ("verification_window", re.compile(
+                r"\b(?:document )?verification(?: window| period)?\b", re.I)),
+            ("opening_date", re.compile(
+                r"\b(?:online form|forms?|applications?|registration|portal)\b"
+                r".{0,75}\b(?:available|open|opens|start|starts|begin|begins)\b", re.I)),
+            ("submission_deadline", re.compile(
+                r"\b(?:last date to submit|last date for submission|submission deadline|"
+                r"deadline to submit|forms? must be submitted by|submit(?:ted|ting)? by)\b", re.I)),
         ]
-        right = min(right_candidates) if right_candidates else len(source)
-        sentence = source[left + 1:right + (1 if right < len(source) else 0)].strip(" |;:-")
-        if sentence and len(sentence) <= 190:
-            # PDF extraction can omit punctuation between a date row and the
-            # next instruction. Do not let that following instruction leak in.
-            date_offset = start - (left + 1)
-            next_instruction = re.search(
-                r"\b(?:Students|Applicants|Candidates)\s+(?:must|should|can|are)\b",
-                sentence,
-                re.I,
-            )
-            if next_instruction and next_instruction.start() > date_offset:
-                sentence = sentence[:next_instruction.start()].strip(" |;:-")
-            next_section = re.search(r"\b\d+\.\s+(?=[A-Z])", sentence)
-            if next_section and next_section.start() > date_offset:
-                sentence = sentence[:next_section.start()].strip(" |;:-")
-            context_words = re.sub(
-                r"\b\d{1,2}(?:st|nd|rd|th)?(?:\s*(?:-|–|—|to)\s*\d{1,2})?\s+"
-                r"[A-Za-z\u0900-\u097F\u0980-\u09FF]+\s+\d{4}\b|"
-                r"\b[A-Za-z\u0900-\u097F\u0980-\u09FF]+\s+\d{1,2}"
-                r"(?:st|nd|rd|th)?,?\s+\d{4}\b|"
-                r"\b\d{1,2}[/-]\d{1,2}[/-]\d{2,4}\b",
-                "", sentence, flags=re.I,
-            )
-            if re.search(r"[A-Za-z\u0900-\u097F\u0980-\u09FF]", context_words):
-                return re.sub(r"\s+", " ", sentence), near
-            return "", near
 
-        # Prefer the nearest meaningful activity cue immediately before the date.
+        # Prefer the nearest activity label before the date. This handles
+        # flattened PDF tables and long wrapped labels without taking a random
+        # slice through the middle of a word.
         nearest_cue = None
         for classification, pattern in cue_patterns:
             matches = list(pattern.finditer(prefix))
             if matches:
                 candidate = matches[-1]
                 distance = len(prefix) - candidate.end()
-                if distance <= 55 and (
+                if distance <= 115 and (
                     nearest_cue is None or candidate.end() > nearest_cue[0]
                 ):
                     nearest_cue = (candidate.end(), candidate.start(), classification)
 
-        if nearest_cue:
-            excerpt_start = prefix_start + nearest_cue[1]
-            excerpt_end = min(len(source), end + 70)
-            # Stop at the next activity cue so a flattened table row cannot
-            # contaminate this date's evidence with the following row.
-            following = []
-            tail = source[end:excerpt_end]
-            for _, pattern in cue_patterns:
-                match = pattern.search(tail)
-                if match:
-                    following.append(match.start())
-            if following:
-                excerpt_end = end + min(following)
-            excerpt = source[excerpt_start:excerpt_end]
-        else:
-            # Keep evidence compact even when PDF table extraction flattens cells.
-            excerpt_start = max(prefix_start, start - 75)
-            excerpt_end = min(suffix_end, end + 55)
-            excerpt = source[excerpt_start:excerpt_end]
+        # If the date belongs to a short sentence, keep the full sentence.
+        left = max(source.rfind(mark, 0, start) for mark in ".!?|;")
+        right_candidates = [
+            position for mark in ".!?|;"
+            if (position := source.find(mark, end)) >= 0
+        ]
+        right = min(right_candidates) if right_candidates else len(source)
+        sentence_start = left + 1
+        sentence = source[sentence_start:right].strip(" |;:-")
+        date_offset = start - sentence_start
 
-        # Stop evidence before a following instruction or numbered/lettered
-        # section, which PDF extraction can flatten onto the same line.
+        if sentence and len(sentence) <= 190:
+            excerpt = sentence
+        elif nearest_cue:
+            excerpt_start = prefix_start + nearest_cue[1]
+            excerpt = source[excerpt_start:min(len(source), end + 90)]
+        else:
+            excerpt_start = max(0, start - 75)
+            excerpt = source[excerpt_start:min(len(source), end + 65)]
+
+        # Remove following instructions and adjacent numbered/lettered sections
+        # that PDF extraction may flatten onto the same line.
         boundary_patterns = (
             re.compile(r"\b(?:Students|Applicants|Candidates)\s+(?:must|should|can|are)\b", re.I),
             re.compile(r"\b\d+\.\s+(?=[A-Z])"),
             re.compile(r"\b[A-Z]\.\s+(?=(?:Student|Documents|required|Eligibility|Contact)\b)"),
         )
+        date_position_in_excerpt = excerpt.find(source[start:end])
         for boundary_pattern in boundary_patterns:
             boundary = boundary_pattern.search(excerpt)
-            if boundary:
+            if boundary and (
+                date_position_in_excerpt < 0 or boundary.start() > date_position_in_excerpt
+            ):
                 excerpt = excerpt[:boundary.start()]
+
+        # Keep only the DATE field when a long header would otherwise be used.
         excerpt = re.sub(r"\s+", " ", excerpt).strip(" |;:-")
-        # Avoid evidence beginning halfway through a word when the context
-        # window starts inside a long header or flattened table row.
-        if excerpt and excerpt_start > 0 and excerpt_start < len(source):
-            if source[excerpt_start - 1].isalnum() and source[excerpt_start].isalnum():
-                next_space = source.find(" ", excerpt_start)
-                if next_space >= 0:
-                    excerpt = source[next_space + 1:excerpt_end]
-                    for boundary_pattern in boundary_patterns:
-                        boundary = boundary_pattern.search(excerpt)
-                        if boundary:
-                            excerpt = excerpt[:boundary.start()]
-                    excerpt = re.sub(r"\s+", " ", excerpt).strip(" |;:-")
         if len(excerpt) > 190:
             excerpt = excerpt[:187].rsplit(" ", 1)[0] + "..."
         return excerpt, near
