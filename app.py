@@ -266,7 +266,7 @@ The scholarship amount and final selection date are not specified in this sample
         st.markdown("### Plain-language explanation")
         if st.button("✨ Explain this notice", type="primary", use_container_width=True):
             answer = ai_call(
-                "Explain this notice for a student. Use headings: What this notice is about; Who it affects; What students need to do; Important dates and conditions; What is unclear or not specified. Cite page markers for key facts.",
+                "Explain this notice for a student using these exact headings: What this notice is about; Who it affects; What students need to do; Documents required; Important dates and conditions; What is unclear or not specified. Under Documents required, list every explicitly named document as a separate bullet and preserve any original qualifiers such as original/photocopy. Do not infer or invent documents. If the notice gives no document checklist, explicitly say that none is specified. Cite page markers for key facts.",
                 language,
             )
             if answer:
