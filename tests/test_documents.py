@@ -269,5 +269,60 @@ class DateExtractionTests(unittest.TestCase):
         self.assertNotIn("Students must", item["evidence"])
 
 
+    def test_expo_notice_classifies_table_dates_and_full_event_range(self):
+        notice = (
+            "[Page 1] Date: 13 December 2026 "
+            "Registration opens 16 December 2026, 10:00 AM "
+            "Last date for registration 5 January 2027, 11:59 PM "
+            "Project abstract submission 8 January 2027, 5:00 PM "
+            "Shortlisted teams announcement 12 January 2027 "
+            "Project setup and inspection 17 January 2027, 2:00 PM–5:00 PM "
+            "Main exhibition 18–20 January 2027, 9:30 AM–4:30 PM "
+            "Prize distribution 20 January 2027, 3:00 PM "
+            "Teams requiring electrical connections or special equipment must "
+            "submit their requirements by 10 January 2027."
+        )
+        dates = {item["date"]: item for item in extract_dates(notice)}
+        expected = {
+            "2026-12-13": "date_mention",
+            "2026-12-16": "opening_date",
+            "2027-01-05": "registration_deadline",
+            "2027-01-08": "abstract_submission_deadline",
+            "2027-01-10": "equipment_deadline",
+            "2027-01-12": "announcement_date",
+            "2027-01-17": "setup_date",
+            "2027-01-18": "event_period",
+            "2027-01-20": "prize_distribution",
+        }
+        for value, classification in expected.items():
+            self.assertEqual(dates[value]["classification"], classification)
+        self.assertFalse(dates["2026-12-16"]["possibly_deadline"])
+        for value in ("2027-01-05", "2027-01-08", "2027-01-10"):
+            self.assertTrue(dates[value]["possibly_deadline"])
+        self.assertEqual(dates["2027-01-18"]["range_start"], "2027-01-18")
+        self.assertEqual(dates["2027-01-18"]["range_end"], "2027-01-20")
+        self.assertIn("Registration opens", dates["2026-12-16"]["evidence"])
+        self.assertNotIn("Last date for registration", dates["2026-12-16"]["evidence"])
+        self.assertIn("Last date for registration", dates["2027-01-05"]["evidence"])
+        self.assertNotIn("Project abstract submission", dates["2027-01-05"]["evidence"])
+
+    def test_full_start_and_end_dates_are_parsed_as_a_valid_range(self):
+        dates = extract_dates("The expo will take place from 18 January 2027 to 20 January 2027.")
+        self.assertEqual([item["date"] for item in dates], ["2027-01-18", "2027-01-20"])
+        self.assertTrue(all(item["range_start"] == "2027-01-18" for item in dates))
+        self.assertTrue(all(item["range_end"] == "2027-01-20" for item in dates))
+        self.assertTrue(all(item["classification"] == "event_period" for item in dates))
+
+    def test_reversed_date_range_is_not_accepted_as_a_range(self):
+        dates = extract_dates("The event runs from 27 January 2027 to 20 January 2027.")
+        self.assertFalse(any("range_start" in item for item in dates))
+
+    def test_event_schedule_date_is_not_misclassified_as_deadline(self):
+        dates = extract_dates("19 January 2027: Robotics and Hardware Projects")
+        self.assertEqual(dates[0]["classification"], "event_date")
+        self.assertFalse(dates[0]["possibly_deadline"])
+
+
+
 if __name__ == "__main__":
     unittest.main()
