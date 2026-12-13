@@ -25,7 +25,7 @@ class NoticeAITests(unittest.TestCase):
     def test_system_prompt_requires_page_evidence_for_key_facts(self, urlopen):
         urlopen.return_value = self._mock_response({"message": {"content": "Deadline [Page 2]."}})
         ask_notice_ai(
-            "[Page 2]\\nLast date is 15 January 2027.",
+            "[Page 2]\nLast date is 15 January 2027.",
             "What is the deadline?",
             language="Hindi",
         )
