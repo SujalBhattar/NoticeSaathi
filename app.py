@@ -33,103 +33,63 @@ init_db()
 # ------------------------------- Design --------------------------------
 st.markdown("""
 <style>
-@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@500;600;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,500;1,6..96,500&family=DM+Mono&family=Outfit:wght@400;500;600&display=swap');
 :root {
-  --ink:#172b24; --muted:#718078; --forest:#173e31; --green:#247452;
-  --mint:#dff2e6; --lime:#c8f169; --paper:#f6f7f2; --line:#e4e9e1;
+  --paper:#e9e3d6; --card:#f2eee4; --ink:#29382f; --muted:#646c61; --moss:#536d4c;
+  --sage:#bcc5a4; --clay:#c58063; --butter:#e4d2ac; --blush:#ddc3b0; --line:#29382f2e;
 }
-html, body, [class*="css"] { font-family:'DM Sans',sans-serif; }
+html, body, [class*="css"], .stApp { font-family:'Outfit',sans-serif; }
 .stApp { background:var(--paper); color:var(--ink); }
-[data-testid="stHeader"] { background:rgba(246,247,242,.88); }
-[data-testid="stAppViewContainer"] > .main .block-container {
-  max-width:1440px; padding-top:2.1rem; padding-bottom:4rem;
+[data-testid="stHeader"] { background:transparent; }
+[data-testid="stMainBlockContainer"] { max-width:1180px; padding-top:3.5rem; padding-bottom:4rem; position:relative; z-index:1; }
+h1,h2,h3 { font-family:'Bodoni Moda',Georgia,serif !important; font-weight:500 !important; color:var(--ink); letter-spacing:-.025em; }
+h2 { font-size:2.2rem !important; } h3 { font-size:1.5rem !important; }
+p, li { line-height:1.7; }
+.sky { position:fixed; inset:0; pointer-events:none; overflow:hidden; z-index:0; opacity:.75; }
+.sky i { position:absolute; display:block; border-radius:50%; animation:drift ease-in-out infinite alternate; }
+.ball.gold { background:radial-gradient(circle at 66% 28%,#fff8e6 0 4%,#ead9b4 25%,#d6c299 65%,#a89a7b); }
+.ball.pink { background:radial-gradient(circle at 66% 28%,#fdeee6 0 4%,#dfc2ae 25%,#cba994 65%,#a08a7b); }
+.ring { border:11px solid #c9c8ac; box-shadow:inset 2px 3px 4px #5a5d4040,2px 4px 5px #5a5d4040; }
+@keyframes drift { to { transform:translate(14px,-30px) rotate(25deg); } }
+[data-testid="stSidebar"] { background:#e2dccd; border-right:1px solid var(--line); }
+[data-testid="stSidebar"] [data-testid="stRadio"] label { width:100%; padding:.55rem .85rem; border-radius:999px; }
+[data-testid="stSidebar"] [data-testid="stRadio"] label:has(input:checked) { background:var(--sage); }
+.brand { font:600 1.5rem 'Outfit',sans-serif; letter-spacing:-.04em; }
+.brand b { color:var(--clay); }
+.hero { display:grid; grid-template-columns:1.25fr 1fr; gap:2rem; align-items:center; min-height:380px; border-top:1px solid var(--line); }
+.hero h1 { font-size:clamp(2.6rem,5vw,4.4rem); line-height:1.02; padding:0; margin:0 0 1.2rem; }
+.hero h1 em { color:var(--moss); }
+.hero p { color:var(--muted); max-width:440px; margin:0; }
+.stack { position:relative; height:300px; }
+.sheet { position:absolute; padding:1.3rem 1.5rem; box-shadow:0 20px 40px #29382f1f; font:500 1.8rem/1.2 'Bodoni Moda',Georgia,serif; }
+.sheet.back { background:var(--sage); color:var(--moss); width:72%; height:220px; left:0; top:25px; transform:rotate(-6deg); }
+.sheet.front { background:var(--card); width:70%; height:200px; right:0; top:115px; transform:rotate(2deg); }
+.sheet em { color:var(--moss); }
+.seal { position:absolute; right:-10px; bottom:-12px; width:100px; height:100px; border-radius:50%; background:var(--clay); color:#fff; display:grid; place-items:center; text-align:center; font:.75rem/1.5 'DM Mono',monospace; }
+.band { display:flex; overflow:hidden; white-space:nowrap; background:var(--moss); color:var(--card); padding:.9rem 0; margin:1.5rem 0 2rem; font:.78rem 'DM Mono',monospace; text-transform:uppercase; letter-spacing:.06em; }
+.band div { display:flex; flex:none; gap:2rem; padding-right:2rem; animation:roll 22s linear infinite; }
+.band b { color:var(--butter); }
+@keyframes roll { to { transform:translateX(-100%); } }
+.steps { display:grid; gap:.7rem; }
+.step { padding:1rem 1.2rem; border-radius:6px; }
+.small-muted { color:#4c554a; font-size:.9rem; }
+div[data-testid="stMetric"] { background:var(--card); border:1px solid var(--line); border-radius:6px; padding:1rem 1.15rem; }
+[data-testid="stMetricValue"] { font-family:'Bodoni Moda',Georgia,serif; color:var(--moss); }
+div.stButton > button, div.stDownloadButton > button, [data-testid="stFormSubmitButton"] button {
+  border-radius:999px; min-height:2.9rem; border:1px solid var(--line); background:var(--card);
 }
-[data-testid="stSidebar"] {
-  background:linear-gradient(180deg,#153c30 0%,#102e25 100%);
-  border-right:1px solid rgba(255,255,255,.08);
-}
-[data-testid="stSidebar"] > div:first-child { padding:1.5rem 1rem; }
-[data-testid="stSidebar"] * { color:#edf5ef; }
-[data-testid="stSidebar"] [data-testid="stRadio"] > label {
-  color:#9eb8aa; font-size:.68rem; font-weight:800; letter-spacing:.16em;
-}
-[data-testid="stSidebar"] [data-testid="stRadio"] label {
-  padding:.68rem .78rem; border-radius:11px; margin:.18rem 0;
-  transition:background .18s ease;
-}
-[data-testid="stSidebar"] [data-testid="stRadio"] label:hover { background:rgba(255,255,255,.08); }
-[data-testid="stSidebar"] [data-testid="stRadio"] label:has(input:checked) {
-  background:rgba(200,241,105,.15); border:1px solid rgba(200,241,105,.22);
-}
-[data-testid="stSidebar"] [data-testid="stSelectbox"] > label {
-  color:#b8cfc1; font-size:.78rem; font-weight:700;
-}
-[data-testid="stSidebar"] [data-testid="stCaptionContainer"] { color:#a9c0b2; }
-.hero {
-  position:relative; overflow:hidden; padding:2.45rem 2.7rem; border-radius:26px;
-  color:white; background:linear-gradient(112deg,#12382c 0%,#1d6044 64%,#2b8059 100%);
-  margin-bottom:2rem; box-shadow:0 18px 42px rgba(20,65,47,.13);
-}
-.hero:after {
-  content:""; position:absolute; width:330px; height:330px; right:-85px; top:-175px;
-  border:1px solid rgba(224,255,231,.22); border-radius:50%;
-  box-shadow:0 0 0 32px rgba(224,255,231,.035),0 0 0 68px rgba(224,255,231,.025);
-}
-.hero .eyebrow { color:#c8f169; font-size:.69rem; font-weight:800; letter-spacing:.2em; }
-.hero h1 { color:white; font-family:Manrope,sans-serif; font-size:clamp(2.2rem,4vw,3.2rem); font-weight:800; letter-spacing:-.055em; margin:.45rem 0 .35rem; }
-.hero p { color:#d6e9dc; margin:0; font-size:1rem; max-width:640px; line-height:1.65; }
-.kicker { color:#397052; text-transform:uppercase; font-size:.68rem; letter-spacing:.16em; font-weight:800; margin-bottom:.35rem; }
-h1,h2,h3 { font-family:Manrope,'DM Sans',sans-serif; letter-spacing:-.035em; color:var(--ink); }
-h2 { font-size:1.65rem !important; font-weight:800 !important; }
-h3 { font-size:1.15rem !important; font-weight:800 !important; }
-p, li { line-height:1.65; }
-.panel {
-  background:white; border:1px solid var(--line); border-radius:18px;
-  padding:1.25rem 1.35rem; box-shadow:0 5px 18px rgba(29,55,40,.035);
-}
-div[data-testid="stMetric"] {
-  background:#fff; border:1px solid var(--line); border-radius:17px;
-  padding:1.05rem 1.15rem; box-shadow:0 5px 18px rgba(29,55,40,.035);
-}
-div[data-testid="stMetric"] label { color:#718078; font-size:.76rem; font-weight:700; }
-div[data-testid="stMetric"] [data-testid="stMetricValue"] {
-  color:var(--forest); font-family:Manrope,sans-serif; font-size:1.9rem; font-weight:800;
-}
-div.stButton > button, div.stDownloadButton > button, div[data-testid="stFormSubmitButton"] button {
-  border-radius:11px; font-weight:750; min-height:2.75rem; border:1px solid #dce5dc;
-  transition:transform .16s ease, box-shadow .16s ease, background .16s ease;
-}
-div.stButton > button:hover, div.stDownloadButton > button:hover {
-  transform:translateY(-1px); box-shadow:0 7px 18px rgba(25,74,49,.10);
-  border-color:#8eb89c;
-}
-div.stButton > button[kind="primary"], div[data-testid="stFormSubmitButton"] button[kind="primary"] {
-  background:#1e6748; border-color:#1e6748; color:white;
-}
-div.stButton > button[kind="primary"]:hover { background:#174f38; border-color:#174f38; }
-[data-testid="stFileUploader"] {
-  background:#fff; border:1.5px dashed #a9c8b1; border-radius:18px; padding:.6rem;
-}
-[data-testid="stFileUploader"] section { background:#f7fbf7; border-radius:13px; }
-[data-testid="stExpander"] {
-  border:1px solid var(--line); border-radius:14px; background:white;
-}
-[data-testid="stChatMessage"] {
-  background:white; border:1px solid var(--line); border-radius:16px; padding:.8rem 1rem;
-}
-[data-testid="stTextInput"] input, [data-testid="stDateInput"] input,
-[data-testid="stSelectbox"] > div, [data-testid="stTextArea"] textarea {
-  border-radius:10px;
-}
-[data-testid="stProgressBar"] > div > div { background:#2d8057; }
-.small-muted { color:#718078; font-size:.84rem; }
-hr { border-color:#e4eae4; margin:1.4rem 0; }
+button[kind="primary"], button[kind="primaryFormSubmit"] { background:var(--moss) !important; border-color:var(--moss) !important; color:#fff !important; }
+button[kind="primary"] p, button[kind="primaryFormSubmit"] p { color:#fff; }
+button:focus-visible { outline:3px solid var(--clay); outline-offset:2px; }
+[data-testid="stFileUploader"] { background:var(--card); border:1.5px dashed var(--moss); border-radius:10px; padding:.8rem; }
+[data-testid="stExpander"] details, [data-testid="stChatMessage"] { background:var(--card); border:1px solid var(--line); border-radius:8px; }
+[data-testid="stAlertContainer"] { background:#d9ddc6; }
+[data-testid="stAlertContainer"] p { color:var(--ink); }
 footer { visibility:hidden; }
-@media (max-width: 800px) {
-  [data-testid="stAppViewContainer"] > .main .block-container { padding:1rem 1rem 3rem; }
-  .hero { padding:1.7rem; border-radius:20px; }
-}
+@media (max-width:800px) { .hero { grid-template-columns:1fr; padding-top:1.5rem; } .stack { display:none; } .sky { opacity:.35; } }
+@media (prefers-reduced-motion:reduce) { .sky i, .band div { animation:none; } }
 </style>
+<div class="sky" aria-hidden="true"><i class="ball gold" style="left:70vw;top:4vh;width:90px;height:90px;animation-duration:11s"></i><i class="ball pink" style="left:62vw;top:11vh;width:140px;height:140px;animation-duration:14s"></i><i class="ball gold" style="left:31vw;top:58vh;width:120px;height:120px;animation-duration:13s"></i><i class="ball pink" style="left:84vw;top:70vh;width:76px;height:76px;animation-duration:10s"></i><i class="ball gold" style="left:92vw;top:36vh;width:64px;height:64px;animation-duration:12s"></i><i class="ball pink" style="left:47vw;top:42vh;width:46px;height:46px;animation-duration:9s"></i><i class="ring" style="left:46vw;top:7vh;width:52px;height:150px;animation-duration:13s"></i><i class="ring" style="left:33vw;top:76vh;width:100px;height:66px;animation-duration:15s"></i><i class="ring" style="left:76vw;top:52vh;width:88px;height:88px;animation-duration:12s"></i><i class="ring" style="left:90vw;top:9vh;width:110px;height:46px;animation-duration:16s"></i><i class="ring" style="left:56vw;top:80vh;width:70px;height:70px;animation-duration:11s"></i></div>
 """, unsafe_allow_html=True)
 
 LANGUAGES = ["English", "Hindi", "Bengali"]
@@ -167,16 +127,7 @@ def ai_call(instruction: str, language: str, history=None):
 
 # ------------------------------ Sidebar --------------------------------
 with st.sidebar:
-    st.markdown("""
-    <div style="display:flex;align-items:center;gap:11px;margin:.2rem 0 .45rem">
-      <div style="width:38px;height:38px;border-radius:12px;background:#c8f169;color:#173e31;
-                  display:grid;place-items:center;font-size:20px;font-weight:900">N</div>
-      <div>
-        <div style="font-family:Manrope,sans-serif;font-size:1.18rem;font-weight:800;letter-spacing:-.04em;color:#fff">NoticeSaathi</div>
-        <div style="font-size:.68rem;letter-spacing:.08em;color:#b6cdbd">CAMPUS NOTICE WORKSPACE</div>
-      </div>
-    </div>
-    """, unsafe_allow_html=True)
+    st.markdown('<div class="brand">noticesaathi<b>.</b></div>', unsafe_allow_html=True)
     st.caption("A little less chaos. A lot more clarity.")
     st.divider()
     page = st.radio("WORKSPACE", NAV, label_visibility="collapsed", key="nav_page")
@@ -196,16 +147,22 @@ with st.sidebar:
 # -------------------------------- Header --------------------------------
 st.markdown("""
 <section class="hero">
-  <div class="eyebrow">YOUR CAMPUS, MADE CLEARER &nbsp;·&nbsp; PRIVATE BY DESIGN</div>
-  <h1>Less notice chaos.<br>More clear next steps.</h1>
-  <p>One calm workspace for campus PDFs, grounded answers, important dates and the actions that follow.</p>
+  <div>
+    <h1>Less notice chaos.<br>More <em>clear next steps.</em></h1>
+    <p>Upload a campus PDF, understand it, and keep track of what you need to do.</p>
+  </div>
+  <div class="stack" aria-hidden="true">
+    <div class="sheet back">Read once.<br>Miss nothing.</div>
+    <div class="sheet front">Know what<br><em>to do next.</em></div>
+    <div class="seal">DATES<br>+ TASKS</div>
+  </div>
 </section>
+<div class="band" aria-hidden="true"><div><span>Read the notice</span><b>✳</b><span>Find the dates</span><b>✳</b><span>Ask your doubts</span><b>✳</b><span>Track your tasks</span><b>✳</b></div><div><span>Read the notice</span><b>✳</b><span>Find the dates</span><b>✳</b><span>Ask your doubts</span><b>✳</b><span>Track your tasks</span><b>✳</b></div></div>
 """, unsafe_allow_html=True)
 
 # -------------------------------- Overview ------------------------------
 if page == "Overview":
-    st.markdown('<div class="kicker">Your workspace</div>', unsafe_allow_html=True)
-    st.subheader("A calmer way to handle campus notices")
+    st.subheader("Your workspace")
     notices = list_notices()
     selected = current_notice()
     all_tasks = list_all_tasks()
@@ -235,11 +192,11 @@ if page == "Overview":
     with left:
         st.markdown("### Start here")
         st.markdown("""
-        <div class="panel">
-        <b>📄 Read a notice</b><br><span class="small-muted">Upload a PDF and extract its text with page markers.</span><br><br>
-        <b>✨ Understand it</b><br><span class="small-muted">Get a plain-language explanation grounded in the document.</span><br><br>
-        <b>🧭 Ask with context</b><br><span class="small-muted">Ask questions and see which page supports the answer.</span><br><br>
-        <b>✅ Track the follow-through</b><br><span class="small-muted">Save tasks, due dates and evidence in your local workspace.</span>
+        <div class="steps">
+        <div class="step" style="background:var(--sage)"><b>📄 Read a notice</b><br><span class="small-muted">Upload a PDF and extract its text with page markers.</span></div>
+        <div class="step" style="background:var(--card)"><b>✨ Understand it</b><br><span class="small-muted">Get a plain-language explanation grounded in the document.</span></div>
+        <div class="step" style="background:var(--butter)"><b>🧭 Ask with context</b><br><span class="small-muted">Ask questions and see which page supports the answer.</span></div>
+        <div class="step" style="background:var(--blush)"><b>✅ Track the follow-through</b><br><span class="small-muted">Save tasks, due dates and evidence in your local workspace.</span></div>
         </div>
         """, unsafe_allow_html=True)
     with right:
