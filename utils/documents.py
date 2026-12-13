@@ -246,7 +246,8 @@ def extract_dates(text: str) -> list[dict[str, Any]]:
                     classification = "possible_deadline"
 
         is_deadline = classification in {
-            "submission_deadline", "correction_deadline", "possible_deadline"
+            "submission_deadline", "correction_deadline", "possible_deadline",
+            "registration_deadline", "abstract_submission_deadline", "equipment_deadline"
         }
         item = found.setdefault(date_value, {
             "date": date_value,
