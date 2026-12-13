@@ -147,6 +147,34 @@ class DateExtractionTests(unittest.TestCase):
             source,
         ))
 
+    def test_iso_date_is_not_misread_as_a_partial_numeric_date(self):
+        dates = extract_dates("The event runs from 18 January 2027 to 20 January 2027.")
+        self.assertEqual([item["date"] for item in dates], ["2027-01-18", "2027-01-20"])
+
+    def test_event_period_and_activity_dates_are_not_deadlines(self):
+        notice = (
+            "Main exhibition 18–20 January 2027. "
+            "Last date for registration 5 January 2027. "
+            "Project abstract submission deadline 8 January 2027. "
+            "Equipment requirements by 10 January 2027. "
+            "Shortlisted teams announcement 12 January 2027. "
+            "Project setup and inspection 17 January 2027. "
+            "Technology and Software Projects 18 January 2027. "
+            "Prize distribution 20 January 2027."
+        )
+        dates = {item["date"]: item for item in extract_dates(notice)}
+        self.assertEqual(dates["2027-01-05"]["classification"], "registration_deadline")
+        self.assertEqual(dates["2027-01-08"]["classification"], "abstract_submission_deadline")
+        self.assertEqual(dates["2027-01-10"]["classification"], "equipment_deadline")
+        self.assertEqual(dates["2027-01-12"]["classification"], "announcement_date")
+        self.assertEqual(dates["2027-01-17"]["classification"], "setup_date")
+        self.assertEqual(dates["2027-01-18"]["classification"], "event_date")
+        self.assertEqual(dates["2027-01-20"]["classification"], "prize_distribution")
+        self.assertTrue(dates["2027-01-05"]["possibly_deadline"])
+        self.assertTrue(dates["2027-01-08"]["possibly_deadline"])
+        self.assertTrue(dates["2027-01-10"]["possibly_deadline"])
+        self.assertFalse(dates["2027-01-18"]["possibly_deadline"])
+
     def test_invalid_calendar_date_is_ignored(self):
         self.assertEqual(extract_dates("The deadline is 32/13/2027."), [])
 
