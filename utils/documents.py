@@ -66,7 +66,7 @@ def extract_dates(text: str) -> list[dict[str, Any]]:
     """Extract explicit dates with local classifications and concise supporting evidence."""
     found: dict[str, dict[str, Any]] = {}
     range_pattern = re.compile(
-        r"(?P<start>\d{1,2})(?:st|nd|rd|th)?\s*(?:-|–|—|to)\s*"
+        r"(?<!\d)(?P<start>\d{1,2})(?:st|nd|rd|th)?\s*(?:-|–|—|to)\s*"
         r"(?P<end>\d{1,2})(?:st|nd|rd|th)?\s+"
         r"(?P<month>[A-Za-z]+)\s+(?P<year>\d{4})",
         re.I,
@@ -263,8 +263,8 @@ def extract_dates(text: str) -> list[dict[str, Any]]:
             item["range_end"] = range_end
         # Prefer a specific activity classification over a generic mention.
         priority = {
-            "date_mention": 0, "opening_date": 1, "event_date": 1,
-            "event_period": 1, "announcement_date": 1, "setup_date": 1,
+            "date_mention": 0, "opening_date": 1, "event_period": 1,
+            "event_date": 2, "announcement_date": 2, "setup_date": 2,
             "prize_distribution": 1, "verification_window": 2,
             "possible_deadline": 3, "submission_deadline": 4,
             "registration_deadline": 5, "abstract_submission_deadline": 5,
