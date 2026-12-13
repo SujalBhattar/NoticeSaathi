@@ -107,6 +107,24 @@ def extract_dates(text: str) -> list[dict[str, Any]]:
     return sorted(found.values(), key=lambda item: item["date"])
 
 
+
+def validate_deadline_evidence(due_date: str, evidence: str, source_text: str) -> bool:
+    """Accept a suggested due date only when its quoted evidence supports it on a real page."""
+    if not all(isinstance(value, str) and value.strip() for value in (due_date, evidence, source_text)):
+        return False
+    try:
+        date.fromisoformat(due_date)
+    except ValueError:
+        return False
+    page_markers = set(re.findall(r"\\[Page\\s+(\\d+)\\]", evidence, re.I))
+    source_pages = set(re.findall(r"^\\[Page\\s+(\\d+)\\]\\s*$", source_text, re.I | re.M))
+    if not page_markers or not page_markers.intersection(source_pages):
+        return False
+    return any(
+        item["date"] == due_date and item["possibly_deadline"]
+        for item in extract_dates(evidence)
+    )
+
 def _ocr_missing_pages(file_bytes: bytes, pages: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """OCR pages without selectable text using optional PyMuPDF + Tesseract dependencies."""
     missing = [item for item in pages if not item["text"]]
