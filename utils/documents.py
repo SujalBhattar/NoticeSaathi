@@ -63,8 +63,8 @@ def _make_date(year: int, month: int, day: int) -> str | None:
 
 
 def extract_dates(text: str) -> list[dict[str, Any]]:
-    """Find explicit calendar dates and retain their original sentence as evidence."""
-    found: dict[tuple[str, str], dict[str, Any]] = {}
+    """Find explicit dates, deduplicate by calendar day, and retain all distinct evidence."""
+    found: dict[str, dict[str, Any]] = {}
     for match in re.finditer(r"[^\n.!?]*?(?:\d{1,2}[/-]\d{1,2}[/-]\d{2,4}|\d{1,2}(?:st|nd|rd|th)?\s+[A-Za-z\u0900-\u097F\u0980-\u09FF]+\s+\d{4}|[A-Za-z]+\s+\d{1,2}(?:st|nd|rd|th)?,?\s+\d{4})[^\n.!?]*", text):
         sentence = " ".join(match.group(0).split()).strip(" -•")
         if not sentence:
@@ -95,20 +95,25 @@ def extract_dates(text: str) -> list[dict[str, Any]]:
                 break
         if not date_value:
             continue
-        key = (date_value, sentence)
-        found[key] = {
+
+        item = found.setdefault(date_value, {
             "date": date_value,
-            "evidence": sentence[:500],
-            "possibly_deadline": bool(DEADLINE_WORDS.search(sentence)),
-            "classification": (
-                "possible_deadline" if DEADLINE_WORDS.search(sentence) else "date_mention"
-            ),
-        }
-    return sorted(found.values(), key=lambda item: item["date"])
+            "evidence": "",
+            "possibly_deadline": False,
+            "classification": "date_mention",
+            "_evidence_items": [],
+        })
+        if sentence not in item["_evidence_items"]:
+            item["_evidence_items"].append(sentence)
+        if DEADLINE_WORDS.search(sentence):
+            item["possibly_deadline"] = True
+            item["classification"] = "possible_deadline"
 
-
-
-
+    results = []
+    for item in found.values():
+        item["evidence"] = " | ".join(item.pop("_evidence_items"))[:1000]
+        results.append(item)
+    return sorted(results, key=lambda item: item["date"])
 def validate_task_evidence(evidence: str, source_text: str) -> bool:
     """Require an exact quoted excerpt and a page marker that exists in the source."""
     if not isinstance(evidence, str) or not evidence.strip() or not isinstance(source_text, str):
