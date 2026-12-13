@@ -54,6 +54,46 @@ class DateExtractionTests(unittest.TestCase):
         dates = extract_dates("আবেদনের শেষ তারিখ ১৫ জানুয়ারি ২০২৭।")
         self.assertTrue(dates[0]["possibly_deadline"])
 
+    def test_due_date_requires_explicit_deadline_evidence_and_valid_page(self):
+        from utils.documents import validate_deadline_evidence
+
+        source = "[Page 1]\\nThe last date to submit the form is 15 January 2027."
+        self.assertTrue(validate_deadline_evidence(
+            "2027-01-15",
+            "The last date to submit the form is 15 January 2027. [Page 1]",
+            source,
+        ))
+
+    def test_event_date_cannot_be_used_as_task_deadline(self):
+        from utils.documents import validate_deadline_evidence
+
+        source = "[Page 2]\\nThe examination will be held on 15 January 2027."
+        self.assertFalse(validate_deadline_evidence(
+            "2027-01-15",
+            "The examination will be held on 15 January 2027. [Page 2]",
+            source,
+        ))
+
+    def test_deadline_evidence_must_reference_a_real_page(self):
+        from utils.documents import validate_deadline_evidence
+
+        source = "[Page 1]\\nThe last date to submit the form is 15 January 2027."
+        self.assertFalse(validate_deadline_evidence(
+            "2027-01-15",
+            "The last date to submit the form is 15 January 2027. [Page 9]",
+            source,
+        ))
+
+    def test_due_date_must_match_the_evidence_date(self):
+        from utils.documents import validate_deadline_evidence
+
+        source = "[Page 1]\\nThe last date to submit the form is 15 January 2027."
+        self.assertFalse(validate_deadline_evidence(
+            "2027-01-16",
+            "The last date to submit the form is 15 January 2027. [Page 1]",
+            source,
+        ))
+
     def test_invalid_calendar_date_is_ignored(self):
         self.assertEqual(extract_dates("The deadline is 32/13/2027."), [])
 
