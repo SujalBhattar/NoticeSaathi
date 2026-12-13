@@ -19,7 +19,7 @@ from utils.database import (
     add_task, delete_task, get_notice, init_db, list_all_tasks, list_notices, list_tasks,
     save_notice, set_task_completed,
 )
-from utils.documents import read_pdf
+from utils.documents import read_pdf, validate_deadline_evidence
 
 st.set_page_config(
     page_title="NoticeSaathi | Student notice workspace",
@@ -312,11 +312,17 @@ elif page == "My action list":
                         if not isinstance(due_value, str) or not re.fullmatch(r"\d{4}-\d{2}-\d{2}", due_value):
                             due_value = None
                         else:
-                            try:
-                                date.fromisoformat(due_value)
-                            except ValueError:
+                            evidence_text = str(item.get("evidence", ""))[:500]
+                            if not validate_deadline_evidence(
+                                due_value, evidence_text, notice["extracted_text"]
+                            ):
                                 due_value = None
-                        add_task(notice["id"], str(item["title"])[:240], due_value, str(item.get("evidence", ""))[:500])
+                        add_task(
+                            notice["id"],
+                            str(item["title"])[:240],
+                            due_value,
+                            str(item.get("evidence", ""))[:500],
+                        )
                         saved += 1
                     if saved:
                         st.success(f"Added {saved} suggested action items. Review them below.")
