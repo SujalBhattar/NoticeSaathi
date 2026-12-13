@@ -82,7 +82,7 @@ Never infer a missing year, deadline, fee, eligibility condition, or required do
         "options": {
             "temperature": 0.15,
             "num_ctx": 4096,
-            "num_predict": 700,
+            "num_predict": 1000,
         },
     }
     request = urllib.request.Request(
