@@ -172,7 +172,7 @@ if page == "Overview":
 # ---------------------------- Analyze notice -----------------------------
 elif page == "Analyze a notice":
     st.subheader("Upload and understand a notice")
-    st.write("Start with a text-based PDF from your school, college, examination board, scholarship office or event team.")
+    st.write("Upload a text-based or scanned PDF from your school, college, examination board, scholarship office or event team. Files are limited to 20 MB by default; scanned pages use optional OCR.")
     uploaded = st.file_uploader("Choose a PDF notice", type=["pdf"], help="Scanned pages are OCR-processed when optional OCR support is installed.")
     if st.button("✨ Load a sample college notice", help="Adds a clearly labelled fictional sample so you can explore the workflow without uploading a file."):
         sample_text = """[Page 1]
