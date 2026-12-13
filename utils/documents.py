@@ -65,7 +65,7 @@ def _make_date(year: int, month: int, day: int) -> str | None:
 def extract_dates(text: str) -> list[dict[str, Any]]:
     """Find explicit dates, deduplicate by calendar day, and retain all distinct evidence."""
     found: dict[str, dict[str, Any]] = {}
-    for match in re.finditer(r"[^\\n.!?]*?(?:\\d{1,2}[/-]\\d{1,2}[/-]\\d{2,4}|\\d{1,2}(?:st|nd|rd|th)?\\s+[A-Za-z\\u0900-\\u097F\\u0980-\\u09FF]+\\s+\\d{4}|[A-Za-z]+\\s+\\d{1,2}(?:st|nd|rd|th)?,?\\s+\\d{4})[^\\n.!?]*", text):
+    for match in re.finditer(r"[^\n.!?]*?(?:\d{1,2}[/-]\d{1,2}[/-]\d{2,4}|\d{1,2}(?:st|nd|rd|th)?\s+[A-Za-z\u0900-\u097F\u0980-\u09FF]+\s+\d{4}|[A-Za-z]+\s+\d{1,2}(?:st|nd|rd|th)?,?\s+\d{4})[^\n.!?]*", text):
         sentence = " ".join(match.group(0).split()).strip(" -•")
         if not sentence:
             continue
