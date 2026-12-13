@@ -10,6 +10,18 @@ from typing import Any
 
 from pypdf import PdfReader
 
+def _positive_env_int(name: str, default: int, minimum: int, maximum: int) -> int:
+    try:
+        value = int(os.getenv(name, str(default)))
+    except ValueError:
+        value = default
+    return max(minimum, min(value, maximum))
+
+
+MAX_PDF_BYTES = _positive_env_int("NOTICE_MAX_PDF_MB", 20, 1, 100) * 1024 * 1024
+MAX_OCR_PAGES = _positive_env_int("NOTICE_OCR_MAX_PAGES", 40, 1, 100)
+
+
 MONTHS = {
     "jan": 1, "january": 1, "feb": 2, "february": 2, "mar": 3, "march": 3,
     "apr": 4, "april": 4, "may": 5, "jun": 6, "june": 6, "jul": 7, "july": 7,
@@ -84,6 +96,12 @@ def _ocr_missing_pages(file_bytes: bytes, pages: list[dict[str, Any]]) -> list[d
     missing = [item for item in pages if not item["text"]]
     if not missing:
         return pages
+    if len(missing) > MAX_OCR_PAGES:
+        raise ValueError(
+            f"This PDF has {len(missing)} scanned pages, above the OCR limit of "
+            f"{MAX_OCR_PAGES}. Split the PDF into smaller parts or increase "
+            "NOTICE_OCR_MAX_PAGES after considering the extra processing time."
+        )
 
     try:
         import fitz
@@ -123,6 +141,14 @@ def _ocr_missing_pages(file_bytes: bytes, pages: list[dict[str, Any]]) -> list[d
 
 
 def read_pdf(file_bytes: bytes) -> dict[str, Any]:
+    if not isinstance(file_bytes, bytes) or not file_bytes:
+        raise ValueError("The uploaded file is empty or could not be read.")
+    if len(file_bytes) > MAX_PDF_BYTES:
+        limit_mb = MAX_PDF_BYTES // (1024 * 1024)
+        raise ValueError(
+            f"This PDF is larger than the {limit_mb} MB upload-processing limit. "
+            "Compress it or split it into smaller files and try again."
+        )
     reader = PdfReader(BytesIO(file_bytes))
     if reader.is_encrypted:
         raise ValueError("This PDF is password-protected. Upload an unlocked copy.")
