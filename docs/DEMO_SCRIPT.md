@@ -38,7 +38,7 @@
 
 - Open **My action list**.
 - Click **Draft action items from this notice**.
-- Review the generated items and their evidence.
+- Review the generated items and their evidence. AI-drafted items need an exact quote on a real page; unsupported suggestions are skipped, and a due date is kept only when the quote identifies that date as the action's deadline.
 - Mark one task complete and add one manual task with a due date.
 
 ### 2:15–2:30 | Persistence and close
