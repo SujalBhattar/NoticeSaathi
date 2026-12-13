@@ -22,7 +22,7 @@ from utils.database import (
 from utils.documents import read_pdf, validate_deadline_evidence, validate_task_evidence
 
 st.set_page_config(
-    page_title="NoticeSaathi | Student notice workspace",
+    page_title="NoticeSaathi | Your campus, made clearer",
     page_icon="📢",
     layout="wide",
     initial_sidebar_state="expanded",
@@ -167,8 +167,17 @@ def ai_call(instruction: str, language: str, history=None):
 
 # ------------------------------ Sidebar --------------------------------
 with st.sidebar:
-    st.markdown("## 📢 NoticeSaathi")
-    st.caption("Your academic notice workspace")
+    st.markdown("""
+    <div style="display:flex;align-items:center;gap:11px;margin:.2rem 0 .45rem">
+      <div style="width:38px;height:38px;border-radius:12px;background:#c8f169;color:#173e31;
+                  display:grid;place-items:center;font-size:20px;font-weight:900">N</div>
+      <div>
+        <div style="font-family:Manrope,sans-serif;font-size:1.18rem;font-weight:800;letter-spacing:-.04em;color:#fff">NoticeSaathi</div>
+        <div style="font-size:.68rem;letter-spacing:.08em;color:#b6cdbd">CAMPUS NOTICE WORKSPACE</div>
+      </div>
+    </div>
+    """, unsafe_allow_html=True)
+    st.caption("A little less chaos. A lot more clarity.")
     st.divider()
     page = st.radio("WORKSPACE", NAV, label_visibility="collapsed", key="nav_page")
     st.divider()
