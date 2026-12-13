@@ -205,6 +205,35 @@ class DateExtractionTests(unittest.TestCase):
         self.assertIn("Correction window closes", dates["2026-12-28"]["evidence"])
         self.assertLessEqual(len(dates["2026-12-28"]["evidence"]), 190)
 
+    def test_header_date_evidence_keeps_date_label_without_truncated_prefix(self):
+        dates = extract_dates(
+            "Riverdale Institute of Technology Academic Affairs Office Kolkata "
+            "NOTICE NO. RIT/AA/2026/047 DATE: 12 December 2026 "
+            "ISSUED BY: Office of the Registrar APPLICABLE TO: All first-year students"
+        )
+        item = next(item for item in dates if item["date"] == "2026-12-12")
+        self.assertEqual(item["evidence"], "DATE: 12 December 2026")
+        self.assertNotIn("ISSUED BY", item["evidence"])
+        self.assertFalse(item["evidence"].startswith("mic"))
+
+    def test_opening_date_evidence_stops_before_following_student_instruction(self):
+        dates = extract_dates(
+            "Online form opens 15 December 2026 Students must complete the form "
+            "and submit the required documents within the stated period."
+        )
+        item = next(item for item in dates if item["date"] == "2026-12-15")
+        self.assertIn("Online form opens 15 December 2026", item["evidence"])
+        self.assertNotIn("Students must", item["evidence"])
+
+    def test_correction_evidence_stops_before_next_numbered_section(self):
+        dates = extract_dates(
+            "Correction window closes 28 December 2026, 4:00 PM "
+            "2. Documents required A. Student identity card."
+        )
+        item = next(item for item in dates if item["date"] == "2026-12-28")
+        self.assertIn("4:00 PM", item["evidence"])
+        self.assertNotIn("Documents required", item["evidence"])
+
     def test_correction_deadline_remains_valid_deadline_evidence(self):
         from utils.documents import validate_deadline_evidence
 
