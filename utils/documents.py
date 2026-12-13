@@ -79,8 +79,7 @@ def extract_dates(text: str) -> list[dict[str, Any]]:
             r"\b(?:document )?verification(?: window| period)?\b", re.I)),
         ("opening_date", re.compile(
             r"\b(?:online form|forms?|applications?|registration|portal)\s+"
-            r"(?:will be )?(?:available|open|opens|opens? from|start|starts|begin|begins)\b|"
-            r"\b(?:opens?|available|starts?|begins?)\s+from\b", re.I)),
+            r"(?:will be )?(?:available|open|opens|opens? from|start|starts|begin|begins)\b", re.I)),
         ("submission_deadline", re.compile(
             r"\b(?:last date to submit|last date for submission|submission deadline|"
             r"deadline to submit|forms? must be submitted by|submit(?:ted|ting)? by)\b", re.I)),
@@ -92,6 +91,15 @@ def extract_dates(text: str) -> list[dict[str, Any]]:
         suffix_end = min(len(source), end + 70)
         prefix = source[prefix_start:start]
         near = source[prefix_start:suffix_end]
+
+        # Notice headers often contain a standalone DATE: field. Keep that
+        # field intact instead of clipping the beginning of the issuing-office line.
+        header_date = re.search(r"\b(?:DATE|DATED)\s*:\s*$", prefix, re.I)
+        if header_date:
+            return (
+                re.sub(r"\s+", " ", source[prefix_start + header_date.start():end]).strip(),
+                near,
+            )
 
         # If this is an ordinary sentence, keep the complete sentence. This
         # also prevents a date-only duplicate after a full stop from inheriting
@@ -148,7 +156,30 @@ def extract_dates(text: str) -> list[dict[str, Any]]:
             excerpt_end = min(suffix_end, end + 55)
             excerpt = source[excerpt_start:excerpt_end]
 
+        # Stop evidence before a following instruction or numbered/lettered
+        # section, which PDF extraction can flatten onto the same line.
+        boundary_patterns = (
+            re.compile(r"\b(?:Students|Applicants|Candidates)\s+(?:must|should|can|are)\b", re.I),
+            re.compile(r"\b\d+\.\s+(?=[A-Z])"),
+            re.compile(r"\b[A-Z]\.\s+(?=(?:Student|Documents|required|Eligibility|Contact)\b)"),
+        )
+        for boundary_pattern in boundary_patterns:
+            boundary = boundary_pattern.search(excerpt)
+            if boundary:
+                excerpt = excerpt[:boundary.start()]
         excerpt = re.sub(r"\s+", " ", excerpt).strip(" |;:-")
+        # Avoid evidence beginning halfway through a word when the context
+        # window starts inside a long header or flattened table row.
+        if excerpt and excerpt_start > 0 and excerpt_start < len(source):
+            if source[excerpt_start - 1].isalnum() and source[excerpt_start].isalnum():
+                next_space = source.find(" ", excerpt_start)
+                if next_space >= 0:
+                    excerpt = source[next_space + 1:excerpt_end]
+                    for boundary_pattern in boundary_patterns:
+                        boundary = boundary_pattern.search(excerpt)
+                        if boundary:
+                            excerpt = excerpt[:boundary.start()]
+                    excerpt = re.sub(r"\s+", " ", excerpt).strip(" |;:-")
         if len(excerpt) > 190:
             excerpt = excerpt[:187].rsplit(" ", 1)[0] + "..."
         return excerpt, near
