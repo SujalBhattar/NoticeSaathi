@@ -77,8 +77,13 @@ Never infer a missing year, deadline, fee, eligibility condition, or required do
     payload = {
         "model": OLLAMA_MODEL,
         "stream": False,
+        "think": False,
         "messages": messages,
-        "options": {"temperature": 0.15, "num_ctx": 4096},
+        "options": {
+            "temperature": 0.15,
+            "num_ctx": 4096,
+            "num_predict": 700,
+        },
     }
     request = urllib.request.Request(
         f"{OLLAMA_BASE_URL}/api/chat",
