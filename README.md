@@ -9,7 +9,7 @@ NoticeSaathi is a student-focused academic notice workspace. It turns institutio
 - **PDF intake:** extracts selectable text from PDF notices and preserves page markers. Optional OCR recovers text from scanned pages.
 - **Plain-language explanation:** uses a local Ollama model to explain purpose, audience, instructions, conditions, and missing details.
 - **Grounded Q&A:** selects relevant pages from longer notices using Unicode-normalized English, Hindi, and Bengali terms, preserves original page numbers, carries recent chat context into follow-up questions, and instructs the model to cite only supplied page markers.
-- **Date radar:** detects explicit calendar dates and retains the sentence that contained each date. Numeric dates are interpreted as DD/MM/YYYY for Indian notices.
+- **Date radar:** detects explicit calendar dates and retains the sentence that contained each date. Numeric dates are interpreted as DD/MM/YYYY for Indian notices. English, Hindi, and Bengali month names are supported.
 - **Action list:** save tasks, optional due dates, evidence notes, and completion state.
 - **Notice library:** stores extracted notices and tasks in a local SQLite database across app restarts.
 - **Deadline dashboard:** surfaces overdue tasks and deadlines due in the next seven days across the saved library.
