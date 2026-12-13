@@ -63,7 +63,7 @@ def _make_date(year: int, month: int, day: int) -> str | None:
 
 
 def extract_dates(text: str) -> list[dict[str, Any]]:
-    """Find explicit dates, preserve date ranges, and retain complete distinct evidence."""
+    """Extract explicit dates with local classifications and concise supporting evidence."""
     found: dict[str, dict[str, Any]] = {}
     range_pattern = re.compile(
         r"(?P<start>\d{1,2})(?:st|nd|rd|th)?\s*(?:-|–|—|to)\s*"
@@ -71,20 +71,131 @@ def extract_dates(text: str) -> list[dict[str, Any]]:
         r"(?P<month>[A-Za-z]+)\s+(?P<year>\d{4})",
         re.I,
     )
+    cue_patterns = [
+        ("correction_deadline", re.compile(
+            r"\b(?:correction window|corrections? (?:close|deadline)|"
+            r"last date for corrections?)\b", re.I)),
+        ("verification_window", re.compile(
+            r"\b(?:document )?verification(?: window| period)?\b", re.I)),
+        ("opening_date", re.compile(
+            r"\b(?:online form|forms?|applications?|registration|portal)\s+"
+            r"(?:will be )?(?:available|open|opens|opens? from|start|starts|begin|begins)\b|"
+            r"\b(?:opens?|available|starts?|begins?)\s+from\b", re.I)),
+        ("submission_deadline", re.compile(
+            r"\b(?:last date to submit|last date for submission|submission deadline|"
+            r"deadline to submit|forms? must be submitted by|submit(?:ted|ting)? by)\b", re.I)),
+    ]
 
-    def add_date(date_value: str | None, sentence: str, range_start: str | None = None,
-                 range_end: str | None = None) -> None:
+    def local_context(source: str, start: int, end: int) -> tuple[str, str]:
+        """Return a short evidence excerpt and nearby text used for classification."""
+        prefix_start = max(0, start - 100)
+        suffix_end = min(len(source), end + 70)
+        prefix = source[prefix_start:start]
+        near = source[prefix_start:suffix_end]
+
+        # If this is an ordinary sentence, keep the complete sentence. This
+        # also prevents a date-only duplicate after a full stop from inheriting
+        # evidence from the preceding sentence.
+        left = max(source.rfind(mark, 0, start) for mark in ".!?|;")
+        right_candidates = [
+            position for mark in ".!?|;"
+            if (position := source.find(mark, end)) >= 0
+        ]
+        right = min(right_candidates) if right_candidates else len(source)
+        sentence = source[left + 1:right + (1 if right < len(source) else 0)].strip(" |;:-")
+        if sentence and len(sentence) <= 190:
+            context_words = re.sub(
+                r"\b\d{1,2}(?:st|nd|rd|th)?(?:\s*(?:-|–|—|to)\s*\d{1,2})?\s+"
+                r"[A-Za-z\u0900-\u097F\u0980-\u09FF]+\s+\d{4}\b|"
+                r"\b[A-Za-z\u0900-\u097F\u0980-\u09FF]+\s+\d{1,2}"
+                r"(?:st|nd|rd|th)?,?\s+\d{4}\b|"
+                r"\b\d{1,2}[/-]\d{1,2}[/-]\d{2,4}\b",
+                "", sentence, flags=re.I,
+            )
+            if re.search(r"[A-Za-z\u0900-\u097F\u0980-\u09FF]", context_words):
+                return re.sub(r"\s+", " ", sentence), near
+            return "", near
+
+        # Prefer the nearest meaningful activity cue immediately before the date.
+        nearest_cue = None
+        for classification, pattern in cue_patterns:
+            matches = list(pattern.finditer(prefix))
+            if matches:
+                candidate = matches[-1]
+                distance = len(prefix) - candidate.end()
+                if distance <= 55 and (
+                    nearest_cue is None or candidate.end() > nearest_cue[0]
+                ):
+                    nearest_cue = (candidate.end(), candidate.start(), classification)
+
+        if nearest_cue:
+            excerpt_start = prefix_start + nearest_cue[1]
+            excerpt_end = min(len(source), end + 70)
+            # Stop at the next activity cue so a flattened table row cannot
+            # contaminate this date's evidence with the following row.
+            following = []
+            tail = source[end:excerpt_end]
+            for _, pattern in cue_patterns:
+                match = pattern.search(tail)
+                if match:
+                    following.append(match.start())
+            if following:
+                excerpt_end = end + min(following)
+            excerpt = source[excerpt_start:excerpt_end]
+        else:
+            # Keep evidence compact even when PDF table extraction flattens cells.
+            excerpt_start = max(prefix_start, start - 75)
+            excerpt_end = min(suffix_end, end + 55)
+            excerpt = source[excerpt_start:excerpt_end]
+
+        excerpt = re.sub(r"\s+", " ", excerpt).strip(" |;:-")
+        if len(excerpt) > 190:
+            excerpt = excerpt[:187].rsplit(" ", 1)[0] + "..."
+        return excerpt, near
+
+    def add_date(
+        date_value: str | None,
+        source: str,
+        start: int,
+        end: int,
+        range_start: str | None = None,
+        range_end: str | None = None,
+    ) -> None:
         if not date_value:
             return
-        # Ignore isolated date-only fragments; they add no evidence beyond a full sentence.
-        evidence_text = re.sub(
-            r"\b\d{1,2}(?:st|nd|rd|th)?\s+[A-Za-z]+\s+\d{4}\b|"
-            r"\b[A-Za-z]+\s+\d{1,2}(?:st|nd|rd|th)?,?\s+\d{4}\b|"
-            r"\b\d{1,2}[/-]\d{1,2}[/-]\d{2,4}\b",
-            "", sentence, flags=re.I,
-        )
-        if not re.search(r"[A-Za-z\u0900-\u097F\u0980-\u09FF]", evidence_text):
+        evidence, near = local_context(source, start, end)
+        if not re.search(r"[A-Za-z\u0900-\u097F\u0980-\u09FF]", evidence):
             return
+
+        classification = "date_mention"
+        if range_start and range_end:
+            classification = "verification_window" if re.search(
+                r"\b(?:document )?verification\b", near, re.I
+            ) else "date_mention"
+        else:
+            # The activity cue must be close to and before this specific date.
+            prefix = source[max(0, start - 100):start]
+            nearest = None
+            for candidate_class, pattern in cue_patterns:
+                matches = list(pattern.finditer(prefix))
+                if matches:
+                    match = matches[-1]
+                    distance = len(prefix) - match.end()
+                    if distance <= 55 and (
+                        nearest is None or match.end() > nearest[0]
+                    ):
+                        nearest = (match.end(), candidate_class)
+            if nearest:
+                classification = nearest[1]
+            else:
+                deadline_prefix = source[max(0, start - 100):start]
+                deadline_matches = list(DEADLINE_WORDS.finditer(deadline_prefix))
+                if deadline_matches and len(deadline_prefix) - deadline_matches[-1].end() <= 55:
+                    classification = "possible_deadline"
+
+        is_deadline = classification in {
+            "submission_deadline", "correction_deadline", "possible_deadline"
+        }
         item = found.setdefault(date_value, {
             "date": date_value,
             "evidence": "",
@@ -92,64 +203,70 @@ def extract_dates(text: str) -> list[dict[str, Any]]:
             "classification": "date_mention",
             "_evidence_items": [],
         })
-        if sentence not in item["_evidence_items"]:
-            item["_evidence_items"].append(sentence)
+        if evidence and evidence not in item["_evidence_items"]:
+            item["_evidence_items"].append(evidence)
         if range_start and range_end:
             item["range_start"] = range_start
             item["range_end"] = range_end
-        if DEADLINE_WORDS.search(sentence):
-            item["possibly_deadline"] = True
-            item["classification"] = "possible_deadline"
+        # Prefer a specific activity classification over a generic mention.
+        priority = {
+            "date_mention": 0, "opening_date": 1, "verification_window": 2,
+            "possible_deadline": 3, "submission_deadline": 4, "correction_deadline": 5,
+        }
+        if priority.get(classification, 0) > priority.get(item["classification"], 0):
+            item["classification"] = classification
+        item["possibly_deadline"] = item["possibly_deadline"] or is_deadline
 
-    # Process each page separately, joining PDF line wraps before sentence splitting.
+    # Keep page boundaries, but join line wraps within each page.
     page_blocks = re.split(r"(?m)^\[Page\s+\d+\]\s*", text)
     for block in page_blocks:
-        normalized = " ".join(block.split())
-        if not normalized:
+        source = re.sub(r"\s+", " ", block).strip()
+        if not source:
             continue
-        sentences = re.split(r"(?<=[.!?])\s+", normalized)
-        for sentence in sentences:
-            sentence = sentence.strip(" -•")
-            if not sentence:
+
+        matches: list[tuple[int, int, str, str | None, str | None]] = []
+        occupied: list[tuple[int, int]] = []
+        for match in range_pattern.finditer(source):
+            try:
+                month = next(
+                    value for key, value in MONTHS.items()
+                    if match.group("month").lower().startswith(key)
+                )
+                year = int(match.group("year"))
+                first = _make_date(year, month, int(match.group("start")))
+                last = _make_date(year, month, int(match.group("end")))
+                if first and last:
+                    matches.append((match.start(), match.end(), first, first, last))
+                    matches.append((match.start(), match.end(), last, first, last))
+                    occupied.append((match.start(), match.end()))
+            except (ValueError, StopIteration):
                 continue
 
-            range_match = range_pattern.search(sentence)
-            if range_match:
+        for index, pattern in enumerate(DATE_PATTERNS):
+            for match in pattern.finditer(source):
+                if any(left <= match.start() < right for left, right in occupied):
+                    continue
+                groups = match.groups()
                 try:
-                    month = next(
-                        value for key, value in MONTHS.items()
-                        if range_match.group("month").lower().startswith(key)
-                    )
-                    year = int(range_match.group("year"))
-                    first = _make_date(year, month, int(range_match.group("start")))
-                    last = _make_date(year, month, int(range_match.group("end")))
-                    if first and last:
-                        add_date(first, sentence, first, last)
-                        add_date(last, sentence, first, last)
+                    if index == 0:
+                        day, month, year = map(int, groups)
+                        date_value = _make_date(year, month, day)
+                    elif index == 1:
+                        day, month_name, year = groups
+                        month = next(v for k, v in MONTHS.items() if month_name.lower().startswith(k))
+                        date_value = _make_date(int(year), month, int(day))
+                    else:
+                        month_name, day, year = groups
+                        month = next(v for k, v in MONTHS.items() if month_name.lower().startswith(k))
+                        date_value = _make_date(int(year), month, int(day))
                 except (ValueError, StopIteration):
-                    pass
+                    date_value = None
+                if date_value:
+                    matches.append((match.start(), match.end(), date_value, None, None))
 
-            # Extract ordinary dates too, while avoiding endpoints already handled as a range.
-            for index, pattern in enumerate(DATE_PATTERNS):
-                for candidate in pattern.finditer(sentence):
-                    if range_match and range_match.start() <= candidate.start() < range_match.end():
-                        continue
-                    groups = candidate.groups()
-                    try:
-                        if index == 0:
-                            first, second, year = map(int, groups)
-                            date_value = _make_date(year, second, first)
-                        elif index == 1:
-                            day, month_name, year = groups
-                            month = next(v for k, v in MONTHS.items() if month_name.lower().startswith(k))
-                            date_value = _make_date(int(year), month, int(day))
-                        else:
-                            month_name, day, year = groups
-                            month = next(v for k, v in MONTHS.items() if month_name.lower().startswith(k))
-                            date_value = _make_date(int(year), month, int(day))
-                    except (ValueError, StopIteration):
-                        date_value = None
-                    add_date(date_value, sentence)
+        # Process occurrences in document order; duplicate dates merge their evidence.
+        for start, end, date_value, range_start, range_end in sorted(matches):
+            add_date(date_value, source, start, end, range_start, range_end)
 
     results = []
     for item in found.values():
