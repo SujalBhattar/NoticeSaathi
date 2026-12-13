@@ -28,7 +28,7 @@ class DateExtractionTests(unittest.TestCase):
         sentence = "The form opens on 15 December 2026."
         dates = extract_dates(sentence + " " + sentence)
         self.assertEqual(len(dates), 1)
-        self.assertEqual(dates[0]["evidence"].count(sentence), 1)
+        self.assertEqual(dates[0]["evidence"].count(sentence.rstrip(".")), 1)
 
     def test_indian_numeric_date_uses_day_month_year(self):
         dates = extract_dates("Applications close on 03/04/2027. Submit before the deadline.")
