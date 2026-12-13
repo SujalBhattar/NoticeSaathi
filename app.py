@@ -33,27 +33,102 @@ init_db()
 # ------------------------------- Design --------------------------------
 st.markdown("""
 <style>
-@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap');
-:root { --ink:#18352a; --muted:#718078; --green:#246b4b; --mint:#e9f4ed; }
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@500;600;700;800&display=swap');
+:root {
+  --ink:#172b24; --muted:#718078; --forest:#173e31; --green:#247452;
+  --mint:#dff2e6; --lime:#c8f169; --paper:#f6f7f2; --line:#e4e9e1;
+}
 html, body, [class*="css"] { font-family:'DM Sans',sans-serif; }
-.stApp { background:#f5f7f4; color:var(--ink); }
-[data-testid="stSidebar"] { background:#102e25; }
+.stApp { background:var(--paper); color:var(--ink); }
+[data-testid="stHeader"] { background:rgba(246,247,242,.88); }
+[data-testid="stAppViewContainer"] > .main .block-container {
+  max-width:1440px; padding-top:2.1rem; padding-bottom:4rem;
+}
+[data-testid="stSidebar"] {
+  background:linear-gradient(180deg,#153c30 0%,#102e25 100%);
+  border-right:1px solid rgba(255,255,255,.08);
+}
+[data-testid="stSidebar"] > div:first-child { padding:1.5rem 1rem; }
 [data-testid="stSidebar"] * { color:#edf5ef; }
-[data-testid="stSidebar"] [data-testid="stRadio"] label { padding:.3rem 0; }
-.hero { padding:2rem 2.2rem; border-radius:22px; color:white;
-        background:linear-gradient(115deg,#102e25 0%,#1d6044 70%,#39805c 100%);
-        margin-bottom:1.4rem; }
-.hero .eyebrow { color:#b8dfc5; font-size:.72rem; font-weight:800; letter-spacing:.16em; }
-.hero h1 { color:white; font-size:clamp(2rem,4vw,2.8rem); font-weight:800; margin:.35rem 0; }
-.hero p { color:#d8eadf; margin:0; font-size:1rem; }
-.kicker { color:#397052; text-transform:uppercase; font-size:.72rem; letter-spacing:.12em; font-weight:800; }
-.panel { background:white; border:1px solid #e5ebe5; border-radius:16px; padding:1rem 1.15rem; }
-div.stButton > button { border-radius:10px; font-weight:650; min-height:2.65rem; }
-div.stButton > button[kind="primary"] { background:#246b4b; border-color:#246b4b; }
-[data-testid="stMetric"] { background:white; border:1px solid #e5ebe5; padding:1rem; border-radius:13px; }
-.small-muted { color:#718078; font-size:.88rem; }
-div[data-testid="stChatMessage"] { background:white; border:1px solid #e8eee8; border-radius:14px; }
-hr { border-color:#e4eae4; }
+[data-testid="stSidebar"] [data-testid="stRadio"] > label {
+  color:#9eb8aa; font-size:.68rem; font-weight:800; letter-spacing:.16em;
+}
+[data-testid="stSidebar"] [data-testid="stRadio"] label {
+  padding:.68rem .78rem; border-radius:11px; margin:.18rem 0;
+  transition:background .18s ease;
+}
+[data-testid="stSidebar"] [data-testid="stRadio"] label:hover { background:rgba(255,255,255,.08); }
+[data-testid="stSidebar"] [data-testid="stRadio"] label:has(input:checked) {
+  background:rgba(200,241,105,.15); border:1px solid rgba(200,241,105,.22);
+}
+[data-testid="stSidebar"] [data-testid="stSelectbox"] > label {
+  color:#b8cfc1; font-size:.78rem; font-weight:700;
+}
+[data-testid="stSidebar"] [data-testid="stCaptionContainer"] { color:#a9c0b2; }
+.hero {
+  position:relative; overflow:hidden; padding:2.45rem 2.7rem; border-radius:26px;
+  color:white; background:linear-gradient(112deg,#12382c 0%,#1d6044 64%,#2b8059 100%);
+  margin-bottom:2rem; box-shadow:0 18px 42px rgba(20,65,47,.13);
+}
+.hero:after {
+  content:""; position:absolute; width:330px; height:330px; right:-85px; top:-175px;
+  border:1px solid rgba(224,255,231,.22); border-radius:50%;
+  box-shadow:0 0 0 32px rgba(224,255,231,.035),0 0 0 68px rgba(224,255,231,.025);
+}
+.hero .eyebrow { color:#c8f169; font-size:.69rem; font-weight:800; letter-spacing:.2em; }
+.hero h1 { color:white; font-family:Manrope,sans-serif; font-size:clamp(2.2rem,4vw,3.2rem); font-weight:800; letter-spacing:-.055em; margin:.45rem 0 .35rem; }
+.hero p { color:#d6e9dc; margin:0; font-size:1rem; max-width:640px; line-height:1.65; }
+.kicker { color:#397052; text-transform:uppercase; font-size:.68rem; letter-spacing:.16em; font-weight:800; margin-bottom:.35rem; }
+h1,h2,h3 { font-family:Manrope,'DM Sans',sans-serif; letter-spacing:-.035em; color:var(--ink); }
+h2 { font-size:1.65rem !important; font-weight:800 !important; }
+h3 { font-size:1.15rem !important; font-weight:800 !important; }
+p, li { line-height:1.65; }
+.panel {
+  background:white; border:1px solid var(--line); border-radius:18px;
+  padding:1.25rem 1.35rem; box-shadow:0 5px 18px rgba(29,55,40,.035);
+}
+div[data-testid="stMetric"] {
+  background:#fff; border:1px solid var(--line); border-radius:17px;
+  padding:1.05rem 1.15rem; box-shadow:0 5px 18px rgba(29,55,40,.035);
+}
+div[data-testid="stMetric"] label { color:#718078; font-size:.76rem; font-weight:700; }
+div[data-testid="stMetric"] [data-testid="stMetricValue"] {
+  color:var(--forest); font-family:Manrope,sans-serif; font-size:1.9rem; font-weight:800;
+}
+div.stButton > button, div.stDownloadButton > button, div[data-testid="stFormSubmitButton"] button {
+  border-radius:11px; font-weight:750; min-height:2.75rem; border:1px solid #dce5dc;
+  transition:transform .16s ease, box-shadow .16s ease, background .16s ease;
+}
+div.stButton > button:hover, div.stDownloadButton > button:hover {
+  transform:translateY(-1px); box-shadow:0 7px 18px rgba(25,74,49,.10);
+  border-color:#8eb89c;
+}
+div.stButton > button[kind="primary"], div[data-testid="stFormSubmitButton"] button[kind="primary"] {
+  background:#1e6748; border-color:#1e6748; color:white;
+}
+div.stButton > button[kind="primary"]:hover { background:#174f38; border-color:#174f38; }
+[data-testid="stFileUploader"] {
+  background:#fff; border:1.5px dashed #a9c8b1; border-radius:18px; padding:.6rem;
+}
+[data-testid="stFileUploader"] section { background:#f7fbf7; border-radius:13px; }
+[data-testid="stExpander"] {
+  border:1px solid var(--line); border-radius:14px; background:white;
+}
+[data-testid="stChatMessage"] {
+  background:white; border:1px solid var(--line); border-radius:16px; padding:.8rem 1rem;
+}
+[data-testid="stTextInput"] input, [data-testid="stDateInput"] input,
+[data-testid="stSelectbox"] > div, [data-testid="stTextArea"] textarea {
+  border-radius:10px;
+}
+[data-testid="stProgressBar"] > div > div { background:#2d8057; }
+.small-muted { color:#718078; font-size:.84rem; }
+hr { border-color:#e4eae4; margin:1.4rem 0; }
+footer { visibility:hidden; }
+@media (max-width: 800px) {
+  [data-testid="stAppViewContainer"] > .main .block-container { padding:1rem 1rem 3rem; }
+  .hero { padding:1.7rem; border-radius:20px; }
+}
 </style>
 """, unsafe_allow_html=True)
 
@@ -112,9 +187,9 @@ with st.sidebar:
 # -------------------------------- Header --------------------------------
 st.markdown("""
 <section class="hero">
-  <div class="eyebrow">YOUR CAMPUS, MADE CLEARER</div>
-  <h1>NoticeSaathi</h1>
-  <p>Understand the notice. Find what matters. Keep every next step in sight.</p>
+  <div class="eyebrow">YOUR CAMPUS, MADE CLEARER &nbsp;·&nbsp; PRIVATE BY DESIGN</div>
+  <h1>Less notice chaos.<br>More clear next steps.</h1>
+  <p>One calm workspace for campus PDFs, grounded answers, important dates and the actions that follow.</p>
 </section>
 """, unsafe_allow_html=True)
 
