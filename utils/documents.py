@@ -103,10 +103,10 @@ def extract_dates(text: str) -> list[dict[str, Any]]:
         ]
         right = min(right_candidates) if right_candidates else len(source)
         sentence = source[left + 1:right + (1 if right < len(source) else 0)].strip(" |;:-")
-        if sentence and len(sentence) <= 190 and re.search(
-            r"[A-Za-z\u0900-\u097F\u0980-\u09FF]", sentence
-        ):
-            return re.sub(r"\\s+", " ", sentence), near
+        if sentence and len(sentence) <= 190:
+            if re.search(r"[A-Za-z\u0900-\u097F\u0980-\u09FF]", sentence):
+                return re.sub(r"\s+", " ", sentence), near
+            return "", near
 
         # Prefer the nearest meaningful activity cue immediately before the date.
         nearest_cue = None
