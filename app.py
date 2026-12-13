@@ -266,7 +266,7 @@ The scholarship amount and final selection date are not specified in this sample
         st.markdown("### Plain-language explanation")
         if st.button("✨ Explain this notice", type="primary", use_container_width=True):
             answer = ai_call(
-                "Explain this notice for a student using these exact headings: What this notice is about; Who it affects; What students need to do; Documents required; Important dates and conditions; What is unclear or not specified. Under Documents required, list every explicitly named document as a separate bullet and preserve any original qualifiers such as original/photocopy. Do not infer or invent documents. If the notice gives no document checklist, explicitly say that none is specified. Cite page markers for key facts.",
+                "Explain this notice for a student using these exact headings: What this notice is about; Who it affects; What students need to do; Documents required; Important dates and conditions; What is unclear or not specified. Under Documents required, list every explicitly named document as a separate bullet and preserve only qualifiers explicitly attached to that document in the notice. Do not infer or invent documents, formats, originals, photocopies, or acceptance rules. In particular, a request for a scanned copy does not mean an original must be presented. If the notice gives no document checklist, explicitly say that none is specified. For unclear information, list only material details genuinely absent from the notice; do not speculate about hypothetical alternatives. If no material gap is evident, say so. Keep every date linked to its correct activity and do not turn event dates into deadlines. Cite page markers for key facts.",
                 language,
             )
             if answer:
@@ -284,16 +284,29 @@ The scholarship amount and final selection date are not specified in this sample
                 if range_start and range_end:
                     range_key = (range_start, range_end)
                     if range_key in rendered_ranges:
-                        continue
-                    rendered_ranges.add(range_key)
-                    date_label = f"{range_start} to {range_end}"
+                        # A range endpoint may also have its own activity
+                        # (for example, prize distribution on the final day).
+                        if item.get("classification") == "event_period":
+                            continue
+                        date_label = item["date"]
+                    else:
+                        rendered_ranges.add(range_key)
+                        date_label = f"{range_start} to {range_end}"
                 else:
                     date_label = item["date"]
                 labels = {
-                    "opening_date": "Form opening",
+                    "opening_date": "Registration / form opening",
+                    "registration_deadline": "Registration deadline",
+                    "abstract_submission_deadline": "Abstract submission deadline",
+                    "equipment_deadline": "Equipment requirements deadline",
                     "submission_deadline": "Submission deadline",
                     "verification_window": "Verification window",
                     "correction_deadline": "Correction deadline",
+                    "announcement_date": "Announcement",
+                    "setup_date": "Setup and inspection",
+                    "prize_distribution": "Prize distribution",
+                    "event_period": "Event period",
+                    "event_date": "Event schedule",
                     "possible_deadline": "Possible deadline",
                     "date_mention": "Date mentioned",
                 }
