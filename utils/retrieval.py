@@ -40,7 +40,7 @@ def _terms(text: str) -> list[str]:
     """Tokenize English, Hindi, and Bengali text after Unicode normalization."""
     normalized = unicodedata.normalize("NFKC", text).casefold()
     tokens = re.findall(
-        r"[a-z]{3,}|[\\u0900-\\u097F]{2,}|[\\u0980-\\u09FF]{2,}",
+        r"[a-z]{3,}|[\u0900-\u097F]{2,}|[\u0980-\u09FF]{2,}",
         normalized,
     )
     return [token for token in tokens if token not in STOP_WORDS]
