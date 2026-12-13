@@ -173,7 +173,7 @@ if page == "Overview":
 elif page == "Analyze a notice":
     st.subheader("Upload and understand a notice")
     st.write("Start with a text-based PDF from your school, college, examination board, scholarship office or event team.")
-    uploaded = st.file_uploader("Choose a PDF notice", type=["pdf"], help="Scanned image-only PDFs are not supported yet.")
+    uploaded = st.file_uploader("Choose a PDF notice", type=["pdf"], help="Scanned pages are OCR-processed when optional OCR support is installed.")
     if st.button("✨ Load a sample college notice", help="Adds a clearly labelled fictional sample so you can explore the workflow without uploading a file."):
         sample_text = """[Page 1]
 NORTHSTAR INSTITUTE OF TECHNOLOGY
