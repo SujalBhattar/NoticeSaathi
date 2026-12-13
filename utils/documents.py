@@ -196,7 +196,7 @@ def extract_dates(text: str) -> list[dict[str, Any]]:
         evidence, near = local_context(source, start, end)
         # Ignore a repeated date fragment isolated after a table separator.
         if re.sub(r"[\W_]", "", evidence).casefold() == re.sub(
-            r"[\\W_]", "", source[start:end]
+            r"[\W_]", "", source[start:end]
         ).casefold():
             return
         if not re.search(r"[A-Za-z\u0900-\u097F\u0980-\u09FF]", evidence):
