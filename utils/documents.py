@@ -134,8 +134,10 @@ def extract_dates(text: str) -> list[dict[str, Any]]:
             if (position := source.find(mark, end)) >= 0
         ]
         right = min(right_candidates) if right_candidates else len(source)
+        # Keep sentence-ending punctuation when the boundary is a sentence mark.
+        sentence_end = right + 1 if right < len(source) and source[right] in ".!?" else right
         sentence_start = left + 1
-        sentence = source[sentence_start:right].strip(" |;:-")
+        sentence = source[sentence_start:sentence_end].strip(" |;:-")
         date_offset = start - sentence_start
 
         if sentence and len(sentence) <= 190:
@@ -157,9 +159,9 @@ def extract_dates(text: str) -> list[dict[str, Any]]:
         date_position_in_excerpt = excerpt.find(source[start:end])
         # A following activity heading marks the next flattened PDF table row.
         next_activity_pattern = re.compile(
-            r"\\b(?:online form opens|last date to submit|last date for submission|"
+            r"\b(?:online form opens|last date to submit|last date for submission|"
             r"submission deadline|document verification|verification window|"
-            r"correction window closes|correction deadline)\\b", re.I
+            r"correction window closes|correction deadline)\b", re.I
         )
         next_activity = next_activity_pattern.search(
             excerpt,
@@ -193,7 +195,7 @@ def extract_dates(text: str) -> list[dict[str, Any]]:
             return
         evidence, near = local_context(source, start, end)
         # Ignore a repeated date fragment isolated after a table separator.
-        if re.sub(r"[\\W_]", "", evidence).casefold() == re.sub(
+        if re.sub(r"[\W_]", "", evidence).casefold() == re.sub(
             r"[\\W_]", "", source[start:end]
         ).casefold():
             return
