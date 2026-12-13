@@ -116,8 +116,8 @@ def validate_deadline_evidence(due_date: str, evidence: str, source_text: str) -
         date.fromisoformat(due_date)
     except ValueError:
         return False
-    page_markers = set(re.findall(r"\\[Page\\s+(\\d+)\\]", evidence, re.I))
-    source_pages = set(re.findall(r"^\\[Page\\s+(\\d+)\\]\\s*$", source_text, re.I | re.M))
+    page_markers = set(re.findall(r"\[Page\s+(\d+)\]", evidence, re.I))
+    source_pages = set(re.findall(r"^\[Page\s+(\d+)\]\s*$", source_text, re.I | re.M))
     if not page_markers or not page_markers.intersection(source_pages):
         return False
     return any(
