@@ -48,7 +48,7 @@ NoticeSaathi is a student-focused academic notice workspace. It turns institutio
    ollama serve
    ```
 
-4. For scanned PDFs, install the Tesseract OCR application and ensure `tesseract.exe` is on PATH. On Windows, see the [Tesseract installation guide](https://github.com/UB-Mannheim/tesseract/wiki). The optional Python packages above provide PDF rendering and the Python interface; the Tesseract application is installed separately. English OCR is used by default. Set `NOTICE_OCR_LANG` to an installed language code (for example, `eng+hin`) when the matching Tesseract language data is available.
+4. For scanned PDFs, install the Tesseract OCR application and ensure `tesseract.exe` is on PATH. On Windows, see the [Tesseract installation guide](https://github.com/UB-Mannheim/tesseract/wiki). The optional Python packages above provide PDF rendering and the Python interface; the Tesseract application is installed separately. English OCR is used by default. PDF processing is limited to 20 MB and 40 scanned pages by default; adjust `NOTICE_MAX_PDF_MB` and `NOTICE_OCR_MAX_PAGES` in `.env` if your machine can handle larger documents. Set `NOTICE_OCR_LANG` to an installed language code (for example, `eng+hin`) when the matching Tesseract language data is available.
 
 5. Run the pre-demo environment check:
 
