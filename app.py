@@ -277,10 +277,21 @@ The scholarship amount and final selection date are not specified in this sample
         from utils.documents import extract_dates
         dates = extract_dates(notice["extracted_text"])
         if dates:
+            rendered_ranges = set()
             for item in dates:
+                range_start = item.get("range_start")
+                range_end = item.get("range_end")
+                if range_start and range_end:
+                    range_key = (range_start, range_end)
+                    if range_key in rendered_ranges:
+                        continue
+                    rendered_ranges.add(range_key)
+                    date_label = f"{range_start} to {range_end}"
+                else:
+                    date_label = item["date"]
                 label = "Possible deadline" if item["possibly_deadline"] else "Date mentioned"
                 evidence = escape_html_text(item["evidence"])
-                st.markdown(f"- **{item['date']}** · {label}  \n  <span class='small-muted'>{evidence}</span>", unsafe_allow_html=True)
+                st.markdown(f"- **{date_label}** · {label}  \n  <span class='small-muted'>{evidence}</span>", unsafe_allow_html=True)
         else:
             st.info("No unambiguous calendar dates were detected. Check the original notice manually.")
 

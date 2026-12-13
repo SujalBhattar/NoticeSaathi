@@ -153,6 +153,23 @@ class DateExtractionTests(unittest.TestCase):
     def test_no_date_returns_empty_list(self):
         self.assertEqual(extract_dates("Please contact the office for more details."), [])
 
+    def test_date_range_preserves_both_endpoints(self):
+        dates = extract_dates("Document verification will run from 24–26 December 2026, 10:00 AM to 3:00 PM.")
+        self.assertEqual([item["date"] for item in dates], ["2026-12-24", "2026-12-26"])
+        self.assertTrue(all(item["range_start"] == "2026-12-24" for item in dates))
+        self.assertTrue(all(item["range_end"] == "2026-12-26" for item in dates))
+        self.assertTrue(all("Document verification" in item["evidence"] for item in dates))
+
+    def test_wrapped_evidence_is_joined_into_a_complete_sentence(self):
+        dates = extract_dates("The correction window closes on 28 December 2026,\n4:00 PM. Students must correct errors before then.")
+        self.assertEqual(dates[0]["date"], "2026-12-28")
+        self.assertIn("4:00 PM", dates[0]["evidence"])
+
+    def test_isolated_duplicate_date_fragment_is_not_added_as_evidence(self):
+        dates = extract_dates("The form opens on 15 December 2026.\n15 December 2026")
+        self.assertEqual(len(dates), 1)
+        self.assertEqual(dates[0]["evidence"], "The form opens on 15 December 2026.")
+
 
 if __name__ == "__main__":
     unittest.main()

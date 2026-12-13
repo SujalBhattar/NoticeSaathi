@@ -63,39 +63,28 @@ def _make_date(year: int, month: int, day: int) -> str | None:
 
 
 def extract_dates(text: str) -> list[dict[str, Any]]:
-    """Find explicit dates, deduplicate by calendar day, and retain all distinct evidence."""
+    """Find explicit dates, preserve date ranges, and retain complete distinct evidence."""
     found: dict[str, dict[str, Any]] = {}
-    for match in re.finditer(r"[^\n.!?]*?(?:\d{1,2}[/-]\d{1,2}[/-]\d{2,4}|\d{1,2}(?:st|nd|rd|th)?\s+[A-Za-z\u0900-\u097F\u0980-\u09FF]+\s+\d{4}|[A-Za-z]+\s+\d{1,2}(?:st|nd|rd|th)?,?\s+\d{4})[^\n.!?]*", text):
-        sentence = " ".join(match.group(0).split()).strip(" -•")
-        if not sentence:
-            continue
-        date_value = None
-        for index, pattern in enumerate(DATE_PATTERNS):
-            candidate = pattern.search(sentence)
-            if not candidate:
-                continue
-            groups = candidate.groups()
-            try:
-                if index == 0:
-                    first, second, year = map(int, groups)
-                    # NoticeSaathi targets Indian institutions: numeric dates are read as DD/MM/YYYY.
-                    # Month-name dates are preferred in notices because they are less ambiguous.
-                    date_value = _make_date(year, second, first)
-                elif index == 1:
-                    day, month_name, year = groups
-                    month = next(v for k, v in MONTHS.items() if month_name.lower().startswith(k))
-                    date_value = _make_date(int(year), month, int(day))
-                else:
-                    month_name, day, year = groups
-                    month = next(v for k, v in MONTHS.items() if month_name.lower().startswith(k))
-                    date_value = _make_date(int(year), month, int(day))
-            except (ValueError, StopIteration):
-                date_value = None
-            if date_value:
-                break
-        if not date_value:
-            continue
+    range_pattern = re.compile(
+        r"(?P<start>\d{1,2})(?:st|nd|rd|th)?\s*(?:-|–|—|to)\s*"
+        r"(?P<end>\d{1,2})(?:st|nd|rd|th)?\s+"
+        r"(?P<month>[A-Za-z]+)\s+(?P<year>\d{4})",
+        re.I,
+    )
 
+    def add_date(date_value: str | None, sentence: str, range_start: str | None = None,
+                 range_end: str | None = None) -> None:
+        if not date_value:
+            return
+        # Ignore isolated date-only fragments; they add no evidence beyond a full sentence.
+        evidence_text = re.sub(
+            r"\b\d{1,2}(?:st|nd|rd|th)?\s+[A-Za-z]+\s+\d{4}\b|"
+            r"\b[A-Za-z]+\s+\d{1,2}(?:st|nd|rd|th)?,?\s+\d{4}\b|"
+            r"\b\d{1,2}[/-]\d{1,2}[/-]\d{2,4}\b",
+            "", sentence, flags=re.I,
+        )
+        if not re.search(r"[A-Za-z\u0900-\u097F\u0980-\u09FF]", evidence_text):
+            return
         item = found.setdefault(date_value, {
             "date": date_value,
             "evidence": "",
@@ -105,15 +94,69 @@ def extract_dates(text: str) -> list[dict[str, Any]]:
         })
         if sentence not in item["_evidence_items"]:
             item["_evidence_items"].append(sentence)
+        if range_start and range_end:
+            item["range_start"] = range_start
+            item["range_end"] = range_end
         if DEADLINE_WORDS.search(sentence):
             item["possibly_deadline"] = True
             item["classification"] = "possible_deadline"
 
+    # Process each page separately, joining PDF line wraps before sentence splitting.
+    page_blocks = re.split(r"(?m)^\[Page\s+\d+\]\s*", text)
+    for block in page_blocks:
+        normalized = " ".join(block.split())
+        if not normalized:
+            continue
+        sentences = re.split(r"(?<=[.!?])\s+", normalized)
+        for sentence in sentences:
+            sentence = sentence.strip(" -•")
+            if not sentence:
+                continue
+
+            range_match = range_pattern.search(sentence)
+            if range_match:
+                try:
+                    month = next(
+                        value for key, value in MONTHS.items()
+                        if range_match.group("month").lower().startswith(key)
+                    )
+                    year = int(range_match.group("year"))
+                    first = _make_date(year, month, int(range_match.group("start")))
+                    last = _make_date(year, month, int(range_match.group("end")))
+                    if first and last:
+                        add_date(first, sentence, first, last)
+                        add_date(last, sentence, first, last)
+                except (ValueError, StopIteration):
+                    pass
+
+            # Extract ordinary dates too, while avoiding endpoints already handled as a range.
+            for index, pattern in enumerate(DATE_PATTERNS):
+                for candidate in pattern.finditer(sentence):
+                    if range_match and range_match.start() <= candidate.start() < range_match.end():
+                        continue
+                    groups = candidate.groups()
+                    try:
+                        if index == 0:
+                            first, second, year = map(int, groups)
+                            date_value = _make_date(year, second, first)
+                        elif index == 1:
+                            day, month_name, year = groups
+                            month = next(v for k, v in MONTHS.items() if month_name.lower().startswith(k))
+                            date_value = _make_date(int(year), month, int(day))
+                        else:
+                            month_name, day, year = groups
+                            month = next(v for k, v in MONTHS.items() if month_name.lower().startswith(k))
+                            date_value = _make_date(int(year), month, int(day))
+                    except (ValueError, StopIteration):
+                        date_value = None
+                    add_date(date_value, sentence)
+
     results = []
     for item in found.values():
-        item["evidence"] = " | ".join(item.pop("_evidence_items"))[:1000]
+        item["evidence"] = " | ".join(item.pop("_evidence_items"))
         results.append(item)
     return sorted(results, key=lambda item: item["date"])
+
 def validate_task_evidence(evidence: str, source_text: str) -> bool:
     """Require an exact quoted excerpt and a page marker that exists in the source."""
     if not isinstance(evidence, str) or not evidence.strip() or not isinstance(source_text, str):
