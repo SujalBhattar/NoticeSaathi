@@ -265,7 +265,7 @@ def extract_dates(text: str) -> list[dict[str, Any]]:
         priority = {
             "date_mention": 0, "opening_date": 1, "event_period": 1,
             "event_date": 2, "announcement_date": 2, "setup_date": 2,
-            "prize_distribution": 1, "verification_window": 2,
+            "prize_distribution": 3, "verification_window": 2,
             "possible_deadline": 3, "submission_deadline": 4,
             "registration_deadline": 5, "abstract_submission_deadline": 5,
             "equipment_deadline": 5, "correction_deadline": 6,
