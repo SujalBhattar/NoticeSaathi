@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import hashlib
+import os
 import re
 from datetime import date, datetime
 from io import BytesIO
@@ -78,6 +79,49 @@ def extract_dates(text: str) -> list[dict[str, Any]]:
     return sorted(found.values(), key=lambda item: item["date"])
 
 
+def _ocr_missing_pages(file_bytes: bytes, pages: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """OCR pages without selectable text using optional PyMuPDF + Tesseract dependencies."""
+    missing = [item for item in pages if not item["text"]]
+    if not missing:
+        return pages
+
+    try:
+        import fitz
+        import pytesseract
+        from PIL import Image
+    except ImportError as exc:
+        raise ValueError(
+            "This PDF contains scanned pages. Install OCR support with "
+            "'python -m pip install -r requirements-ocr.txt' and install the Tesseract "
+            "OCR application. Then restart NoticeSaathi."
+        ) from exc
+
+    try:
+        pytesseract.get_tesseract_version()
+    except Exception as exc:
+        raise ValueError(
+            "OCR support is installed, but the Tesseract application was not found. "
+            "Install Tesseract OCR and make sure tesseract.exe is on PATH."
+        ) from exc
+
+    language = os.getenv("NOTICE_OCR_LANG", "eng")
+    document = fitz.open(stream=file_bytes, filetype="pdf")
+    try:
+        for item in missing:
+            page = document.load_page(item["page"] - 1)
+            pixmap = page.get_pixmap(matrix=fitz.Matrix(2, 2), alpha=False)
+            image = Image.open(BytesIO(pixmap.tobytes("png")))
+            item["text"] = pytesseract.image_to_string(image, lang=language).strip()
+    except Exception as exc:
+        raise ValueError(
+            f"OCR could not read page {item['page']}. Check the scan quality and "
+            f"installed language data ({language}). Details: {exc}"
+        ) from exc
+    finally:
+        document.close()
+    return pages
+
+
 def read_pdf(file_bytes: bytes) -> dict[str, Any]:
     reader = PdfReader(BytesIO(file_bytes))
     if reader.is_encrypted:
@@ -86,9 +130,14 @@ def read_pdf(file_bytes: bytes) -> dict[str, Any]:
     for number, page in enumerate(reader.pages, start=1):
         text = (page.extract_text() or "").strip()
         pages.append({"page": number, "text": text})
+    if any(not item["text"] for item in pages):
+        pages = _ocr_missing_pages(file_bytes, pages)
     full_text = "\n\n".join(f"[Page {p['page']}]\n{p['text']}" for p in pages if p["text"]).strip()
     if not full_text:
-        raise ValueError("No selectable text was found. This looks like a scanned PDF; OCR is not enabled in this build.")
+        raise ValueError(
+            "No readable text was found, even after OCR. Check that the PDF pages "
+            "are clear and that the required OCR language data is installed."
+        )
     return {
         "text": full_text,
         "pages": pages,
