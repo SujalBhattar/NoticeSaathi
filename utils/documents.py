@@ -35,7 +35,7 @@ MONTHS = {
     "সেপ্টেম্বর": 9, "অক্টোবর": 10, "নভেম্বর": 11, "ডিসেম্বর": 12,
 }
 DATE_PATTERNS = [
-    re.compile(r"\b(\d{1,2})[/-](\d{1,2})[/-](\d{2,4})\b"),
+    re.compile(r"(?<!\d)(\d{1,2})[/-](\d{1,2})[/-](\d{2,4})\b"),
     re.compile(r"\b(\d{1,2})(?:st|nd|rd|th)?\s+([A-Za-z\u0900-\u097F\u0980-\u09FF]+)\s+(\d{4})\b", re.I),
     re.compile(r"\b(Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\s+(\d{1,2})(?:st|nd|rd|th)?,?\s+(\d{4})\b", re.I),
 ]
@@ -80,6 +80,14 @@ def extract_dates(text: str) -> list[dict[str, Any]]:
         ("opening_date", re.compile(
             r"\b(?:online form|forms?|applications?|registration|portal)\s+"
             r"(?:will be )?(?:available|open|opens|opens? from|start|starts|begin|begins)\b", re.I)),
+        ("registration_deadline", re.compile(r"\b(?:last date for registration|registration deadline|registration closes|deadline for registration)\b", re.I)),
+        ("abstract_submission_deadline", re.compile(r"\b(?:abstract submission deadline|last date for (?:project )?abstracts?|abstracts? must be submitted by)\b", re.I)),
+        ("equipment_deadline", re.compile(r"\b(?:equipment requirements? (?:must be submitted )?by|submit(?:ting)? equipment requirements? by|equipment deadline)\b", re.I)),
+        ("announcement_date", re.compile(r"\b(?:announcement|results? (?:will be )?announced)\b", re.I)),
+        ("setup_date", re.compile(r"\b(?:project )?setup and inspection\b", re.I)),
+        ("prize_distribution", re.compile(r"\bprize distribution\b", re.I)),
+        ("event_period", re.compile(r"\b(?:main )?(?:exhibition|expo|event) (?:will run|runs|from|period|schedule)\b", re.I)),
+        ("event_date", re.compile(r"\b(?:technology and software projects|robotics and hardware projects|social innovation and sustainable development projects)\b", re.I)),
         ("submission_deadline", re.compile(
             r"\b(?:last date to submit|last date for submission|submission deadline|"
             r"deadline to submit|forms? must be submitted by|submit(?:ted|ting)? by)\b", re.I)),
@@ -108,6 +116,14 @@ def extract_dates(text: str) -> list[dict[str, Any]]:
             ("opening_date", re.compile(
                 r"\b(?:(?:online\s+)?(?:examination\s+)?forms?|applications?|registration|portal)\b"
                 r".{0,75}\b(?:available|open|opens|start|starts|begin|begins)\b", re.I)),
+            ("registration_deadline", re.compile(r"\b(?:last date for registration|registration deadline|registration closes|deadline for registration)\b", re.I)),
+            ("abstract_submission_deadline", re.compile(r"\b(?:abstract submission deadline|last date for (?:project )?abstracts?|abstracts? must be submitted by)\b", re.I)),
+            ("equipment_deadline", re.compile(r"\b(?:equipment requirements? (?:must be submitted )?by|submit(?:ting)? equipment requirements? by|equipment deadline)\b", re.I)),
+            ("announcement_date", re.compile(r"\b(?:announcement|results? (?:will be )?announced)\b", re.I)),
+            ("setup_date", re.compile(r"\b(?:project )?setup and inspection\b", re.I)),
+            ("prize_distribution", re.compile(r"\bprize distribution\b", re.I)),
+            ("event_period", re.compile(r"\b(?:main )?(?:exhibition|expo|event) (?:will run|runs|from|period|schedule)\b", re.I)),
+            ("event_date", re.compile(r"\b(?:technology and software projects|robotics and hardware projects|social innovation and sustainable development projects)\b", re.I)),
             ("submission_deadline", re.compile(
                 r"\b(?:last date to submit|last date for submission|submission deadline|"
                 r"deadline to submit|forms? must be submitted by|submit(?:ted|ting)? by)\b", re.I)),
@@ -204,9 +220,10 @@ def extract_dates(text: str) -> list[dict[str, Any]]:
 
         classification = "date_mention"
         if range_start and range_end:
-            classification = "verification_window" if re.search(
-                r"\b(?:document )?verification\b", near, re.I
-            ) else "date_mention"
+            if re.search(r"\b(?:document )?verification\b", near, re.I):
+                classification = "verification_window"
+            elif re.search(r"\b(?:exhibition|expo|main event)\b", near, re.I):
+                classification = "event_period"
         else:
             # The activity cue must be close to and before this specific date.
             prefix = source[max(0, start - 100):start]
@@ -245,8 +262,12 @@ def extract_dates(text: str) -> list[dict[str, Any]]:
             item["range_end"] = range_end
         # Prefer a specific activity classification over a generic mention.
         priority = {
-            "date_mention": 0, "opening_date": 1, "verification_window": 2,
-            "possible_deadline": 3, "submission_deadline": 4, "correction_deadline": 5,
+            "date_mention": 0, "opening_date": 1, "event_date": 1,
+            "event_period": 1, "announcement_date": 1, "setup_date": 1,
+            "prize_distribution": 1, "verification_window": 2,
+            "possible_deadline": 3, "submission_deadline": 4,
+            "registration_deadline": 5, "abstract_submission_deadline": 5,
+            "equipment_deadline": 5, "correction_deadline": 6,
         }
         if priority.get(classification, 0) > priority.get(item["classification"], 0):
             item["classification"] = classification
