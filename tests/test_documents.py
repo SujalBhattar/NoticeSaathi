@@ -22,7 +22,7 @@ class DateExtractionTests(unittest.TestCase):
         )
         self.assertEqual(len(dates), 1)
         self.assertTrue(dates[0]["possibly_deadline"])
-        self.assertEqual(dates[0]["classification"], "possible_deadline")
+        self.assertEqual(dates[0]["classification"], "submission_deadline")
 
     def test_same_date_repeated_in_identical_sentence_is_not_repeated_in_evidence(self):
         sentence = "The form opens on 15 December 2026."
@@ -169,6 +169,51 @@ class DateExtractionTests(unittest.TestCase):
         dates = extract_dates("The form opens on 15 December 2026.\n15 December 2026")
         self.assertEqual(len(dates), 1)
         self.assertEqual(dates[0]["evidence"], "The form opens on 15 December 2026.")
+
+
+    def test_table_dates_get_activity_specific_classifications(self):
+        notice = (
+            "Important dates Activity Date / time "
+            "Online form opens 15 December 2026 "
+            "Last date to submit the form 22 December 2026, 5:00 PM "
+            "Document verification 24–26 December 2026, 10:00 AM–3:00 PM "
+            "Correction window closes 28 December 2026, 4:00 PM"
+        )
+        dates = {item["date"]: item for item in extract_dates(notice)}
+        self.assertEqual(dates["2026-12-15"]["classification"], "opening_date")
+        self.assertFalse(dates["2026-12-15"]["possibly_deadline"])
+        self.assertEqual(dates["2026-12-22"]["classification"], "submission_deadline")
+        self.assertTrue(dates["2026-12-22"]["possibly_deadline"])
+        self.assertEqual(dates["2026-12-24"]["classification"], "verification_window")
+        self.assertFalse(dates["2026-12-24"]["possibly_deadline"])
+        self.assertEqual(dates["2026-12-28"]["classification"], "correction_deadline")
+        self.assertTrue(dates["2026-12-28"]["possibly_deadline"])
+
+    def test_table_evidence_is_concise_and_date_specific(self):
+        notice = (
+            "Important dates Activity Date / time "
+            "Online form opens 15 December 2026 "
+            "Last date to submit the form 22 December 2026, 5:00 PM "
+            "Document verification 24–26 December 2026, 10:00 AM–3:00 PM "
+            "Correction window closes 28 December 2026, 4:00 PM"
+        )
+        dates = {item["date"]: item for item in extract_dates(notice)}
+        self.assertIn("Online form opens", dates["2026-12-15"]["evidence"])
+        self.assertNotIn("Last date to submit", dates["2026-12-15"]["evidence"])
+        self.assertIn("Last date to submit", dates["2026-12-22"]["evidence"])
+        self.assertIn("Document verification", dates["2026-12-24"]["evidence"])
+        self.assertIn("Correction window closes", dates["2026-12-28"]["evidence"])
+        self.assertLessEqual(len(dates["2026-12-28"]["evidence"]), 190)
+
+    def test_correction_deadline_remains_valid_deadline_evidence(self):
+        from utils.documents import validate_deadline_evidence
+
+        source = "[Page 1]\\nThe correction window closes on 28 December 2026 at 4:00 PM."
+        self.assertTrue(validate_deadline_evidence(
+            "2026-12-28",
+            "The correction window closes on 28 December 2026 at 4:00 PM. [Page 1]",
+            source,
+        ))
 
 
 if __name__ == "__main__":
