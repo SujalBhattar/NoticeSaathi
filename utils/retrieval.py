@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import re
+import unicodedata
 from collections import Counter
 
 STOP_WORDS = {
@@ -12,6 +13,12 @@ STOP_WORDS = {
     "these", "they", "this", "those", "through", "under", "until", "what", "when",
     "where", "which", "who", "will", "with", "would", "your", "student", "students",
     "explain", "answer", "using", "include", "page", "markers", "following",
+    # Common Hindi function words; retain meaningful notice terms such as आवेदन and तिथि.
+    "और", "का", "की", "के", "को", "में", "से", "पर", "यह", "इस", "उस",
+    "है", "हैं", "था", "थे", "था", "द्वारा", "कृपया", "तथा", "लिए",
+    # Common Bengali function words; retain terms such as আবেদন and তারিখ.
+    "এবং", "ও", "এই", "সেই", "যে", "যা", "জন্য", "থেকে", "করে",
+    "হবে", "হয়", "হয়", "আছে", "করা", "তার", "একটি", "অনুগ্রহ",
 }
 
 
@@ -30,10 +37,13 @@ def split_pages(document: str) -> list[tuple[int, str]]:
 
 
 def _terms(text: str) -> list[str]:
-    return [
-        token for token in re.findall(r"[a-zA-Z]{3,}|[\u0900-\u097F]{2,}|[\u0980-\u09FF]{2,}", text.lower())
-        if token not in STOP_WORDS
-    ]
+    """Tokenize English, Hindi, and Bengali text after Unicode normalization."""
+    normalized = unicodedata.normalize("NFKC", text).casefold()
+    tokens = re.findall(
+        r"[a-z]{3,}|[\u0900-\u097F]{2,}|[\u0980-\u09FF]{2,}",
+        normalized,
+    )
+    return [token for token in tokens if token not in STOP_WORDS]
 
 
 def _spread_pages(pages: list[tuple[int, str]], max_pages: int) -> list[tuple[int, str]]:
@@ -62,10 +72,21 @@ def retrieve_relevant_pages(document: str, query: str, max_pages: int = 7) -> st
     if not query_terms:
         chosen = _spread_pages(pages, max_pages)
     else:
+        page_terms = [(number, body, Counter(_terms(body))) for number, body in pages]
+        document_frequency = Counter(
+            term for _, _, counts in page_terms for term in counts
+        )
+        total_pages = len(page_terms)
         scored = []
-        for page_number, body in pages:
-            counts = Counter(_terms(body))
-            score = sum(min(counts[term], 4) * weight for term, weight in query_terms.items())
+        for page_number, body, counts in page_terms:
+            score = 0.0
+            for term, query_weight in query_terms.items():
+                frequency = counts.get(term, 0)
+                if not frequency:
+                    continue
+                # Rare terms carry more signal than words repeated throughout a notice.
+                inverse_frequency = 1.0 + (total_pages / (1 + document_frequency[term])) ** 0.5
+                score += min(frequency, 4) * inverse_frequency * query_weight
             scored.append((score, page_number, body))
         ranked = sorted(scored, key=lambda item: (-item[0], item[1]))
         positive = [item for item in ranked if item[0] > 0]

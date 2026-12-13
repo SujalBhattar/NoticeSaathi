@@ -3,7 +3,7 @@
 ## Before recording
 
 - Run the app locally with Ollama already started and the configured model downloaded.
-- Prepare one non-confidential, text-based college or scholarship notice PDF. If you do not have one, use the clearly labelled fictional sample notice built into the app.
+- Prepare one non-confidential college or scholarship notice PDF. If OCR is installed, a scanned PDF can also be used. Otherwise use a text-based PDF or the clearly labelled fictional sample notice built into the app.
 - Check that the notice has a few explicit dates and at least one student action.
 - Use a fresh local database if you want the library to look empty at the beginning.
 
@@ -38,7 +38,7 @@
 
 - Open **My action list**.
 - Click **Draft action items from this notice**.
-- Review the generated items and their evidence.
+- Review the generated items and their evidence. AI-drafted items need an exact quote on a real page; unsupported suggestions are skipped, and a due date is kept only when the quote identifies that date as the action's deadline.
 - Mark one task complete and add one manual task with a due date.
 
 ### 2:15–2:30 | Persistence and close
@@ -50,5 +50,5 @@
 ## Honest demo notes
 
 - The default build runs AI locally through Ollama; a cloud-hosted Streamlit page cannot reach Ollama on a student's laptop.
-- Scanned image-only PDFs are not supported in this version.
+- Scanned PDFs require the optional OCR packages and the separate Tesseract application; verify OCR text against the original.
 - Always verify dates and requirements against the original notice.

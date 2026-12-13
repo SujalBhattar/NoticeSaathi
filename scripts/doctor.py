@@ -61,6 +61,29 @@ def check_database() -> bool:
         database.DB_PATH = original_path
 
 
+def check_optional_ocr() -> bool:
+    """Report OCR readiness without making optional OCR a demo prerequisite."""
+    try:
+        import fitz  # noqa: F401
+        import pytesseract
+        from PIL import Image  # noqa: F401
+    except ImportError:
+        return report(
+            "Optional OCR",
+            True,
+            "not installed; text-based PDFs still work. See requirements-ocr.txt to enable scanned PDFs",
+        )
+    try:
+        version = str(pytesseract.get_tesseract_version())
+        return report("Optional OCR", True, f"Tesseract {version} is ready")
+    except Exception:
+        return report(
+            "Optional OCR",
+            True,
+            "Python packages found, but Tesseract is missing or not on PATH; scanned PDFs need the Tesseract application",
+        )
+
+
 def main() -> int:
     checks = []
     checks.append(report("Python", sys.version_info >= (3, 10), sys.version.split()[0]))
@@ -78,6 +101,7 @@ def main() -> int:
     except ImportError as exc:
         checks.append(report("SQLite", False, str(exc)))
 
+    checks.append(check_optional_ocr())
     checks.append(check_ollama())
     print("\nLocal demo readiness: " + ("READY" if all(checks) else "NOT READY"))
     return 0 if all(checks) else 1

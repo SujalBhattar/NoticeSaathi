@@ -7,6 +7,8 @@ import json
 import re
 from datetime import date
 
+from utils.safety import escape_html_text
+
 import streamlit as st
 from dotenv import load_dotenv
 
@@ -17,7 +19,7 @@ from utils.database import (
     add_task, delete_task, get_notice, init_db, list_all_tasks, list_notices, list_tasks,
     save_notice, set_task_completed,
 )
-from utils.documents import read_pdf
+from utils.documents import read_pdf, validate_deadline_evidence, validate_task_evidence
 
 st.set_page_config(
     page_title="NoticeSaathi | Student notice workspace",
@@ -141,7 +143,9 @@ if page == "Overview":
     if upcoming:
         with st.expander("Upcoming deadlines"):
             for task in upcoming:
-                st.markdown(f"- **{task['due_date']}** · {task['title']}  \n  <span class='small-muted'>{task['filename']}</span>", unsafe_allow_html=True)
+                title = escape_html_text(task["title"])
+                filename = escape_html_text(task["filename"])
+                st.markdown(f"- **{title}** · {task['due_date']}  \n  <span class='small-muted'>{filename}</span>", unsafe_allow_html=True)
     st.write("")
     left, right = st.columns([1.2, 1])
     with left:
@@ -168,8 +172,8 @@ if page == "Overview":
 # ---------------------------- Analyze notice -----------------------------
 elif page == "Analyze a notice":
     st.subheader("Upload and understand a notice")
-    st.write("Start with a text-based PDF from your school, college, examination board, scholarship office or event team.")
-    uploaded = st.file_uploader("Choose a PDF notice", type=["pdf"], help="Scanned image-only PDFs are not supported yet.")
+    st.write("Upload a text-based or scanned PDF from your school, college, examination board, scholarship office or event team. Files are limited to 20 MB by default; scanned pages use optional OCR.")
+    uploaded = st.file_uploader("Choose a PDF notice", type=["pdf"], help="Scanned pages are OCR-processed when optional OCR support is installed.")
     if st.button("✨ Load a sample college notice", help="Adds a clearly labelled fictional sample so you can explore the workflow without uploading a file."):
         sample_text = """[Page 1]
 NORTHSTAR INSTITUTE OF TECHNOLOGY
@@ -239,7 +243,8 @@ The scholarship amount and final selection date are not specified in this sample
         if dates:
             for item in dates:
                 label = "Possible deadline" if item["possibly_deadline"] else "Date mentioned"
-                st.markdown(f"- **{item['date']}** · {label}  \n  <span class='small-muted'>{item['evidence']}</span>", unsafe_allow_html=True)
+                evidence = escape_html_text(item["evidence"])
+                st.markdown(f"- **{item['date']}** · {label}  \n  <span class='small-muted'>{evidence}</span>", unsafe_allow_html=True)
         else:
             st.info("No unambiguous calendar dates were detected. Check the original notice manually.")
 
@@ -282,9 +287,12 @@ elif page == "My action list":
             draft_text = ai_call(
                 "Extract only concrete actions a student must take. Return ONLY a JSON array. "
                 "Each item must have keys: title (short action), due_date (YYYY-MM-DD only when "
-                "the notice explicitly gives an unambiguous date, otherwise null), evidence "
-                "(short exact supporting sentence and page marker). Do not create generic advice. "
-                "If there are no clear actions, return []. Do not infer dates.",
+                "the notice explicitly states a deadline or last date for completing that exact "
+                "action, otherwise null), evidence (short exact supporting sentence and page marker). "
+                "Do NOT use an exam, event, orientation, opening, publication, or announcement date "
+                "as a task deadline. If the relationship between a date and the action is unclear, "
+                "set due_date to null. Do not create generic advice. If there are no clear actions, "
+                "return []. Do not infer dates.",
                 language,
             )
             if draft_text:
@@ -297,22 +305,40 @@ elif page == "My action list":
                     if not isinstance(suggestions, list):
                         raise ValueError("The model response was not a task list.")
                     saved = 0
+                    rejected = 0
                     for item in suggestions[:15]:
                         if not isinstance(item, dict) or not str(item.get("title", "")).strip():
+                            rejected += 1
+                            continue
+                        evidence_text = str(item.get("evidence", ""))[:500]
+                        if not validate_task_evidence(evidence_text, notice["extracted_text"]):
+                            rejected += 1
                             continue
                         due_value = item.get("due_date")
                         if not isinstance(due_value, str) or not re.fullmatch(r"\d{4}-\d{2}-\d{2}", due_value):
                             due_value = None
-                        else:
-                            try:
-                                date.fromisoformat(due_value)
-                            except ValueError:
-                                due_value = None
-                        add_task(notice["id"], str(item["title"])[:240], due_value, str(item.get("evidence", ""))[:500])
+                        elif not validate_deadline_evidence(
+                            due_value, evidence_text, notice["extracted_text"]
+                        ):
+                            due_value = None
+                        add_task(
+                            notice["id"],
+                            str(item["title"])[:240],
+                            due_value,
+                            evidence_text,
+                        )
                         saved += 1
                     if saved:
-                        st.success(f"Added {saved} suggested action items. Review them below.")
+                        message = f"Added {saved} suggested action item(s)."
+                        if rejected:
+                            message += f" Skipped {rejected} suggestion(s) without verifiable page evidence."
+                        st.success(message + " Review them below.")
                         st.rerun()
+                    elif rejected:
+                        st.warning(
+                            f"Skipped {rejected} suggestion(s) because their supporting quote "
+                            "could not be verified on the cited page. You can add tasks manually."
+                        )
                     else:
                         st.info("No concrete student actions were found in this notice.")
                 except (ValueError, json.JSONDecodeError) as exc:
