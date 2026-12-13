@@ -66,9 +66,9 @@ def extract_dates(text: str) -> list[dict[str, Any]]:
     """Find explicit dates, preserve date ranges, and retain complete distinct evidence."""
     found: dict[str, dict[str, Any]] = {}
     range_pattern = re.compile(
-        r"(?P<start>\\d{1,2})(?:st|nd|rd|th)?\\s*(?:-|–|—|to)\\s*"
-        r"(?P<end>\\d{1,2})(?:st|nd|rd|th)?\\s+"
-        r"(?P<month>[A-Za-z]+)\\s+(?P<year>\\d{4})",
+        r"(?P<start>\d{1,2})(?:st|nd|rd|th)?\s*(?:-|–|—|to)\s*"
+        r"(?P<end>\d{1,2})(?:st|nd|rd|th)?\s+"
+        r"(?P<month>[A-Za-z]+)\s+(?P<year>\d{4})",
         re.I,
     )
 
@@ -78,12 +78,12 @@ def extract_dates(text: str) -> list[dict[str, Any]]:
             return
         # Ignore isolated date-only fragments; they add no evidence beyond a full sentence.
         evidence_text = re.sub(
-            r"\\b\\d{1,2}(?:st|nd|rd|th)?\\s+[A-Za-z]+\\s+\\d{4}\\b|"
-            r"\\b[A-Za-z]+\\s+\\d{1,2}(?:st|nd|rd|th)?,?\\s+\\d{4}\\b|"
-            r"\\b\\d{1,2}[/-]\\d{1,2}[/-]\\d{2,4}\\b",
+            r"\b\d{1,2}(?:st|nd|rd|th)?\s+[A-Za-z]+\s+\d{4}\b|"
+            r"\b[A-Za-z]+\s+\d{1,2}(?:st|nd|rd|th)?,?\s+\d{4}\b|"
+            r"\b\d{1,2}[/-]\d{1,2}[/-]\d{2,4}\b",
             "", sentence, flags=re.I,
         )
-        if not re.search(r"[A-Za-z\\u0900-\\u097F\\u0980-\\u09FF]", evidence_text):
+        if not re.search(r"[A-Za-z\u0900-\u097F\u0980-\u09FF]", evidence_text):
             return
         item = found.setdefault(date_value, {
             "date": date_value,
@@ -102,12 +102,12 @@ def extract_dates(text: str) -> list[dict[str, Any]]:
             item["classification"] = "possible_deadline"
 
     # Process each page separately, joining PDF line wraps before sentence splitting.
-    page_blocks = re.split(r"(?m)^\\[Page\\s+\\d+\\]\\s*", text)
+    page_blocks = re.split(r"(?m)^\[Page\s+\d+\]\s*", text)
     for block in page_blocks:
         normalized = " ".join(block.split())
         if not normalized:
             continue
-        sentences = re.split(r"(?<=[.!?])\\s+", normalized)
+        sentences = re.split(r"(?<=[.!?])\s+", normalized)
         for sentence in sentences:
             sentence = sentence.strip(" -•")
             if not sentence:
