@@ -42,11 +42,11 @@ DATE_PATTERNS = [
 # Deliberately conservative: generic words such as "application" or "submit"
 # are not enough to turn an unrelated date into a deadline.
 DEADLINE_WORDS = re.compile(
-    r"\\b(?:deadline|last date|closing date|due date|applications? close|"
-    r"registration closes|on or before)\\b|"
-    r"\\b(?:submit|submission|apply|application|register).{0,60}"
-    r"\\b(?:by|before|on or before)\\b|"
-    r"\\b(?:by|before)\\s+(?:the\\s+)?(?:deadline|closing date)\\b|"
+    r"\b(?:deadline|last date|closing date|due date|applications? close|"
+    r"registration closes|on or before)\b|"
+    r"\b(?:submit|submission|apply|application|register).{0,60}"
+    r"\b(?:by|before|on or before)\b|"
+    r"\b(?:by|before)\s+(?:the\s+)?(?:deadline|closing date)\b|"
     r"अंतिम तिथि|आखिरी तारीख|अंतिम तारीख|जमा करने की अंतिम|"
     r"আবেদনের শেষ|শেষ তারিখ|জমা দেওয়ার শেষ|জমা দেওয়ার শেষ",
     re.I,
