@@ -155,6 +155,19 @@ def extract_dates(text: str) -> list[dict[str, Any]]:
             re.compile(r"\b[A-Z]\.\s+(?=(?:Student|Documents|required|Eligibility|Contact)\b)"),
         )
         date_position_in_excerpt = excerpt.find(source[start:end])
+        # A following activity heading marks the next flattened PDF table row.
+        next_activity_pattern = re.compile(
+            r"\\b(?:online form opens|last date to submit|last date for submission|"
+            r"submission deadline|document verification|verification window|"
+            r"correction window closes|correction deadline)\\b", re.I
+        )
+        next_activity = next_activity_pattern.search(
+            excerpt,
+            max(0, date_position_in_excerpt + len(source[start:end]))
+            if date_position_in_excerpt >= 0 else 0,
+        )
+        if next_activity:
+            excerpt = excerpt[:next_activity.start()]
         for boundary_pattern in boundary_patterns:
             boundary = boundary_pattern.search(excerpt)
             if boundary and (
@@ -179,6 +192,11 @@ def extract_dates(text: str) -> list[dict[str, Any]]:
         if not date_value:
             return
         evidence, near = local_context(source, start, end)
+        # Ignore a repeated date fragment isolated after a table separator.
+        if re.sub(r"[\\W_]", "", evidence).casefold() == re.sub(
+            r"[\\W_]", "", source[start:end]
+        ).casefold():
+            return
         if not re.search(r"[A-Za-z\u0900-\u097F\u0980-\u09FF]", evidence):
             return
 
