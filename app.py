@@ -7,6 +7,8 @@ import json
 import re
 from datetime import date
 
+from utils.safety import escape_html_text
+
 import streamlit as st
 from dotenv import load_dotenv
 
@@ -141,7 +143,9 @@ if page == "Overview":
     if upcoming:
         with st.expander("Upcoming deadlines"):
             for task in upcoming:
-                st.markdown(f"- **{task['due_date']}** · {task['title']}  \n  <span class='small-muted'>{task['filename']}</span>", unsafe_allow_html=True)
+                title = escape_html_text(task["title"])
+                filename = escape_html_text(task["filename"])
+                st.markdown(f"- **{title}** · {task['due_date']}  \n  <span class='small-muted'>{filename}</span>", unsafe_allow_html=True)
     st.write("")
     left, right = st.columns([1.2, 1])
     with left:
@@ -239,7 +243,8 @@ The scholarship amount and final selection date are not specified in this sample
         if dates:
             for item in dates:
                 label = "Possible deadline" if item["possibly_deadline"] else "Date mentioned"
-                st.markdown(f"- **{item['date']}** · {label}  \n  <span class='small-muted'>{item['evidence']}</span>", unsafe_allow_html=True)
+                evidence = escape_html_text(item["evidence"])
+                st.markdown(f"- **{item['date']}** · {label}  \n  <span class='small-muted'>{evidence}</span>", unsafe_allow_html=True)
         else:
             st.info("No unambiguous calendar dates were detected. Check the original notice manually.")
 
