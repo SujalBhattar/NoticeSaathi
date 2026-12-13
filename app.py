@@ -305,30 +305,40 @@ elif page == "My action list":
                     if not isinstance(suggestions, list):
                         raise ValueError("The model response was not a task list.")
                     saved = 0
+                    rejected = 0
                     for item in suggestions[:15]:
                         if not isinstance(item, dict) or not str(item.get("title", "")).strip():
+                            rejected += 1
                             continue
                         evidence_text = str(item.get("evidence", ""))[:500]
                         if not validate_task_evidence(evidence_text, notice["extracted_text"]):
+                            rejected += 1
                             continue
                         due_value = item.get("due_date")
-                        if not isinstance(due_value, str) or not re.fullmatch(r"\d{4}-\d{2}-\d{2}", due_value):
+                        if not isinstance(due_value, str) or not re.fullmatch(r"\\d{4}-\\d{2}-\\d{2}", due_value):
                             due_value = None
-                        else:
-                            if not validate_deadline_evidence(
-                                due_value, evidence_text, notice["extracted_text"]
-                            ):
-                                due_value = None
+                        elif not validate_deadline_evidence(
+                            due_value, evidence_text, notice["extracted_text"]
+                        ):
+                            due_value = None
                         add_task(
                             notice["id"],
                             str(item["title"])[:240],
                             due_value,
-                            str(item.get("evidence", ""))[:500],
+                            evidence_text,
                         )
                         saved += 1
                     if saved:
-                        st.success(f"Added {saved} suggested action items. Review them below.")
+                        message = f"Added {saved} suggested action item(s)."
+                        if rejected:
+                            message += f" Skipped {rejected} suggestion(s) without verifiable page evidence."
+                        st.success(message + " Review them below.")
                         st.rerun()
+                    elif rejected:
+                        st.warning(
+                            f"Skipped {rejected} suggestion(s) because their supporting quote "
+                            "could not be verified on the cited page. You can add tasks manually."
+                        )
                     else:
                         st.info("No concrete student actions were found in this notice.")
                 except (ValueError, json.JSONDecodeError) as exc:
