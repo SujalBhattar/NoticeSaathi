@@ -113,17 +113,17 @@ def validate_task_evidence(evidence: str, source_text: str) -> bool:
     """Require an exact quoted excerpt and a page marker that exists in the source."""
     if not isinstance(evidence, str) or not evidence.strip() or not isinstance(source_text, str):
         return False
-    marker = re.search(r"\\[Page\\s+(\\d+)\\]", evidence, re.I)
+    marker = re.search(r"\[Page\s+(\d+)\]", evidence, re.I)
     if not marker:
         return False
     page_number = marker.group(1)
     page_match = re.search(
-        rf"(?ms)^\\[Page\\s+{re.escape(page_number)}\\]\\s*\\n?(.*?)(?=^\\[Page\\s+\\d+\\]\\s*$|\\Z)",
+        rf"(?ms)^\[Page\s+{re.escape(page_number)}\]\s*\n?(.*?)(?=^\[Page\s+\d+\]\s*$|\Z)",
         source_text,
     )
     if not page_match:
         return False
-    quote = re.sub(r"\\[Page\\s+\\d+\\]", "", evidence, flags=re.I).strip()
+    quote = re.sub(r"\[Page\s+\d+\]", "", evidence, flags=re.I).strip()
     normalize = lambda value: " ".join(value.casefold().split())
     return bool(quote) and normalize(quote) in normalize(page_match.group(1))
 
