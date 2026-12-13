@@ -18,8 +18,7 @@ class OcrIntegrationTests(unittest.TestCase):
             )
         except OSError:
             font = ImageFont.load_default()
-        draw.text((70, 90), "APPLICATION DEADLINE", fill="black", font=font)
-        draw.text((70, 230), "15 JANUARY 2027", fill="black", font=font)
+        draw.text((55, 170), "APPLICATION DEADLINE: 15 JANUARY 2027", fill="black", font=font)
 
         image_bytes = BytesIO()
         image.save(image_bytes, format="PNG")
