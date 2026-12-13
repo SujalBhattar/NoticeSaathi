@@ -39,9 +39,16 @@ DATE_PATTERNS = [
     re.compile(r"\b(\d{1,2})(?:st|nd|rd|th)?\s+([A-Za-z\u0900-\u097F\u0980-\u09FF]+)\s+(\d{4})\b", re.I),
     re.compile(r"\b(Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\s+(\d{1,2})(?:st|nd|rd|th)?,?\s+(\d{4})\b", re.I),
 ]
+# Deliberately conservative: generic words such as "application" or "submit"
+# are not enough to turn an unrelated date into a deadline.
 DEADLINE_WORDS = re.compile(
-    r"deadline|last date|submit|submission|apply|application|on or before|"
-    r"by\s+\d|before\s+\d| परीक्षा|अंतिम तिथि|জমা|শেষ তারিখ",
+    r"\\b(?:deadline|last date|closing date|due date|applications? close|"
+    r"registration closes|on or before)\\b|"
+    r"\\b(?:submit|submission|apply|application|register).{0,60}"
+    r"\\b(?:by|before|on or before)\\b|"
+    r"\\b(?:by|before)\\s+(?:the\\s+)?(?:deadline|closing date)\\b|"
+    r"अंतिम तिथि|आखिरी तारीख|अंतिम तारीख|जमा करने की अंतिम|"
+    r"আবেদনের শেষ|শেষ তারিখ|জমা দেওয়ার শেষ|জমা দেওয়ার শেষ",
     re.I,
 )
 
@@ -93,6 +100,9 @@ def extract_dates(text: str) -> list[dict[str, Any]]:
             "date": date_value,
             "evidence": sentence[:500],
             "possibly_deadline": bool(DEADLINE_WORDS.search(sentence)),
+            "classification": (
+                "possible_deadline" if DEADLINE_WORDS.search(sentence) else "date_mention"
+            ),
         }
     return sorted(found.values(), key=lambda item: item["date"])
 
