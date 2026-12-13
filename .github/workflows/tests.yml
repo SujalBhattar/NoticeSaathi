@@ -47,4 +47,4 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements.txt -r requirements-ocr.txt
       - name: Run real scanned-PDF OCR integration test
-        run: python -m unittest tests.test_ocr_integration -v
+        run: python -m unittest discover -s tests -p 'test_ocr_integration.py' -v
