@@ -289,7 +289,15 @@ The scholarship amount and final selection date are not specified in this sample
                     date_label = f"{range_start} to {range_end}"
                 else:
                     date_label = item["date"]
-                label = "Possible deadline" if item["possibly_deadline"] else "Date mentioned"
+                labels = {
+                    "opening_date": "Form opening",
+                    "submission_deadline": "Submission deadline",
+                    "verification_window": "Verification window",
+                    "correction_deadline": "Correction deadline",
+                    "possible_deadline": "Possible deadline",
+                    "date_mention": "Date mentioned",
+                }
+                label = labels.get(item.get("classification"), "Date mentioned")
                 evidence = escape_html_text(item["evidence"])
                 st.markdown(f"- **{date_label}** · {label}  \n  <span class='small-muted'>{evidence}</span>", unsafe_allow_html=True)
         else:
