@@ -81,8 +81,8 @@ def extract_dates(text: str) -> list[dict[str, Any]]:
             r"\b(?:online form|forms?|applications?|registration|portal)\s+"
             r"(?:will be )?(?:available|open|opens|opens? from|start|starts|begin|begins)\b", re.I)),
         ("registration_deadline", re.compile(r"\b(?:last date for registration|registration deadline|registration closes|deadline for registration)\b", re.I)),
-        ("abstract_submission_deadline", re.compile(r"\b(?:abstract submission deadline|last date for (?:project )?abstracts?|abstracts? must be submitted by)\b", re.I)),
-        ("equipment_deadline", re.compile(r"\b(?:equipment requirements? (?:must be submitted )?by|submit(?:ting)? equipment requirements? by|equipment deadline)\b", re.I)),
+        ("abstract_submission_deadline", re.compile(r"\b(?:(?:project\s+)?abstracts?\s+(?:submission|must be uploaded|must be submitted)|abstract submission deadline|last date for (?:project )?abstracts?|abstracts? must be submitted by)\b", re.I)),
+        ("equipment_deadline", re.compile(r"\b(?:equipment requirements? (?:must be submitted )?by|submit(?:ting)? equipment requirements? by|equipment deadline|(?:special )?equipment\b.{0,90}\b(?:submit|requirements?))", re.I)),
         ("announcement_date", re.compile(r"\b(?:announcement|results? (?:will be )?announced)\b", re.I)),
         ("setup_date", re.compile(r"\b(?:project )?setup and inspection\b", re.I)),
         ("prize_distribution", re.compile(r"\bprize distribution\b", re.I)),
@@ -117,8 +117,8 @@ def extract_dates(text: str) -> list[dict[str, Any]]:
                 r"\b(?:(?:online\s+)?(?:examination\s+)?forms?|applications?|registration|portal)\b"
                 r".{0,75}\b(?:available|open|opens|start|starts|begin|begins)\b", re.I)),
             ("registration_deadline", re.compile(r"\b(?:last date for registration|registration deadline|registration closes|deadline for registration)\b", re.I)),
-            ("abstract_submission_deadline", re.compile(r"\b(?:abstract submission deadline|last date for (?:project )?abstracts?|abstracts? must be submitted by)\b", re.I)),
-            ("equipment_deadline", re.compile(r"\b(?:equipment requirements? (?:must be submitted )?by|submit(?:ting)? equipment requirements? by|equipment deadline)\b", re.I)),
+            ("abstract_submission_deadline", re.compile(r"\b(?:(?:project\s+)?abstracts?\s+(?:submission|must be uploaded|must be submitted)|abstract submission deadline|last date for (?:project )?abstracts?|abstracts? must be submitted by)\b", re.I)),
+            ("equipment_deadline", re.compile(r"\b(?:equipment requirements? (?:must be submitted )?by|submit(?:ting)? equipment requirements? by|equipment deadline|(?:special )?equipment\b.{0,90}\b(?:submit|requirements?))", re.I)),
             ("announcement_date", re.compile(r"\b(?:announcement|results? (?:will be )?announced)\b", re.I)),
             ("setup_date", re.compile(r"\b(?:project )?setup and inspection\b", re.I)),
             ("prize_distribution", re.compile(r"\bprize distribution\b", re.I)),
@@ -177,7 +177,10 @@ def extract_dates(text: str) -> list[dict[str, Any]]:
         next_activity_pattern = re.compile(
             r"\b(?:online form opens|last date to submit|last date for submission|"
             r"submission deadline|document verification|verification window|"
-            r"correction window closes|correction deadline)\b", re.I
+            r"correction window closes|correction deadline|last date for registration|"
+            r"abstract submission|project abstracts?|special equipment|equipment requirements?|"
+            r"shortlisted teams announcement|project setup and inspection|prize distribution|"
+            r"main exhibition|technology and software projects|robotics and hardware projects)\b", re.I
         )
         next_activity = next_activity_pattern.search(
             excerpt,
@@ -226,21 +229,21 @@ def extract_dates(text: str) -> list[dict[str, Any]]:
                 classification = "event_period"
         else:
             # The activity cue must be close to and before this specific date.
-            prefix = source[max(0, start - 100):start]
+            prefix = source[max(0, start - 180):start]
             nearest = None
             for candidate_class, pattern in cue_patterns:
                 matches = list(pattern.finditer(prefix))
                 if matches:
                     match = matches[-1]
                     distance = len(prefix) - match.end()
-                    if distance <= 55 and (
+                    if distance <= 95 and (
                         nearest is None or match.end() > nearest[0]
                     ):
                         nearest = (match.end(), candidate_class)
             if nearest:
                 classification = nearest[1]
             else:
-                deadline_prefix = source[max(0, start - 100):start]
+                deadline_prefix = source[max(0, start - 180):start]
                 deadline_matches = list(DEADLINE_WORDS.finditer(deadline_prefix))
                 if deadline_matches and len(deadline_prefix) - deadline_matches[-1].end() <= 55:
                     classification = "possible_deadline"
