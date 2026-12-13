@@ -104,7 +104,15 @@ def extract_dates(text: str) -> list[dict[str, Any]]:
         right = min(right_candidates) if right_candidates else len(source)
         sentence = source[left + 1:right + (1 if right < len(source) else 0)].strip(" |;:-")
         if sentence and len(sentence) <= 190:
-            if re.search(r"[A-Za-z\u0900-\u097F\u0980-\u09FF]", sentence):
+            context_words = re.sub(
+                r"\b\d{1,2}(?:st|nd|rd|th)?(?:\s*(?:-|–|—|to)\s*\d{1,2})?\s+"
+                r"[A-Za-z\u0900-\u097F\u0980-\u09FF]+\s+\d{4}\b|"
+                r"\b[A-Za-z\u0900-\u097F\u0980-\u09FF]+\s+\d{1,2}"
+                r"(?:st|nd|rd|th)?,?\s+\d{4}\b|"
+                r"\b\d{1,2}[/-]\d{1,2}[/-]\d{2,4}\b",
+                "", sentence, flags=re.I,
+            )
+            if re.search(r"[A-Za-z\u0900-\u097F\u0980-\u09FF]", context_words):
                 return re.sub(r"\s+", " ", sentence), near
             return "", near
 
