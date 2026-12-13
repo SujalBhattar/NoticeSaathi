@@ -4,6 +4,32 @@ from utils.documents import extract_dates
 
 
 class DateExtractionTests(unittest.TestCase):
+
+    def test_repeated_date_is_deduplicated_and_evidence_is_preserved(self):
+        dates = extract_dates(
+            "The form opens on 15 December 2026. "
+            "The portal will be available from 15 December 2026."
+        )
+        self.assertEqual(len(dates), 1)
+        self.assertEqual(dates[0]["date"], "2026-12-15")
+        self.assertIn("The form opens on 15 December 2026", dates[0]["evidence"])
+        self.assertIn("The portal will be available from 15 December 2026", dates[0]["evidence"])
+
+    def test_duplicate_date_is_deadline_if_any_matching_mention_is_explicit_deadline(self):
+        dates = extract_dates(
+            "The examination is scheduled for 22 December 2026. "
+            "The last date to submit the form is 22 December 2026."
+        )
+        self.assertEqual(len(dates), 1)
+        self.assertTrue(dates[0]["possibly_deadline"])
+        self.assertEqual(dates[0]["classification"], "possible_deadline")
+
+    def test_same_date_repeated_in_identical_sentence_is_not_repeated_in_evidence(self):
+        sentence = "The form opens on 15 December 2026."
+        dates = extract_dates(sentence + " " + sentence)
+        self.assertEqual(len(dates), 1)
+        self.assertEqual(dates[0]["evidence"].count(sentence), 1)
+
     def test_indian_numeric_date_uses_day_month_year(self):
         dates = extract_dates("Applications close on 03/04/2027. Submit before the deadline.")
         self.assertEqual(dates[0]["date"], "2027-04-03")
