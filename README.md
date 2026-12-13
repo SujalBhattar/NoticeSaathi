@@ -6,7 +6,7 @@ NoticeSaathi is a student-focused academic notice workspace. It turns institutio
 
 ## What it does
 
-- **PDF intake:** extracts selectable text from PDF notices and preserves page markers.
+- **PDF intake:** extracts selectable text from PDF notices and preserves page markers. Optional OCR recovers text from scanned pages.
 - **Plain-language explanation:** uses a local Ollama model to explain purpose, audience, instructions, conditions, and missing details.
 - **Grounded Q&A:** selects relevant pages from longer notices, preserves original page numbers, carries recent chat context into follow-up questions, and instructs the model to cite only supplied page markers.
 - **Date radar:** detects explicit calendar dates and retains the sentence that contained each date. Numeric dates are interpreted as DD/MM/YYYY for Indian notices.
@@ -38,6 +38,8 @@ NoticeSaathi is a student-focused academic notice workspace. It turns institutio
    ```powershell
    py -3.13 -m venv .venv
    .\.venv\Scripts\python.exe -m pip install -r requirements.txt
+   # Optional: enable scanned-PDF OCR support
+   .\.venv\Scripts\python.exe -m pip install -r requirements-ocr.txt
    ```
 
 3. Make sure Ollama is running. If it is not already running, start it in a separate terminal:
@@ -46,7 +48,9 @@ NoticeSaathi is a student-focused academic notice workspace. It turns institutio
    ollama serve
    ```
 
-4. Run the pre-demo environment check:
+4. For scanned PDFs, install the Tesseract OCR application and ensure `tesseract.exe` is on PATH. On Windows, see the [Tesseract installation guide](https://github.com/UB-Mannheim/tesseract/wiki). The optional Python packages above provide PDF rendering and the Python interface; the Tesseract application is installed separately. English OCR is used by default. Set `NOTICE_OCR_LANG` to an installed language code (for example, `eng+hin`) when the matching Tesseract language data is available.
+
+5. Run the pre-demo environment check:
 
    ```powershell
    .\.venv\Scripts\python.exe scripts\doctor.py
@@ -54,7 +58,7 @@ NoticeSaathi is a student-focused academic notice workspace. It turns institutio
 
    This checks Python dependencies, SQLite read/write, and the configured Ollama model.
 
-5. Start NoticeSaathi:
+6. Start NoticeSaathi:
 
    ```powershell
    .\.venv\Scripts\python.exe -m streamlit run app.py
@@ -79,7 +83,7 @@ Uploaded PDFs are processed by the app. Extracted notice text, filenames, and ac
 
 ## Current limitations
 
-- **Scanned PDFs:** OCR is not included. The PDF must contain selectable text.
+- **Scanned PDFs:** optional OCR uses PyMuPDF and Tesseract. Install `requirements-ocr.txt` plus the separate Tesseract application. OCR quality depends on scan clarity and installed language data; always verify recovered text and deadlines against the original.
 - **Long documents:** page-level retrieval selects relevant pages for focused questions and representative pages for broad explanations. Very long or unusually formatted notices can still require manual review.
 - **Date detection:** dates are surfaced with their original sentence, but this is a detection aid, not a legal or administrative interpretation. Check the notice itself, especially when formats are unclear.
 - **AI reliability:** the model can still make mistakes. Verify deadlines, eligibility, fees, and required documents against the original notice.
