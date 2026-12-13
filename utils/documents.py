@@ -81,7 +81,7 @@ def extract_dates(text: str) -> list[dict[str, Any]]:
             r"\b(?:online form|forms?|applications?|registration|portal)\s+"
             r"(?:will be )?(?:available|open|opens|opens? from|start|starts|begin|begins)\b", re.I)),
         ("registration_deadline", re.compile(r"\b(?:last date for registration|registration deadline|registration closes|deadline for registration)\b", re.I)),
-        ("abstract_submission_deadline", re.compile(r"\b(?:(?:project\s+)?abstracts?\s+(?:submission|must be uploaded|must be submitted)|abstract submission deadline|last date for (?:project )?abstracts?|abstracts? must be submitted by)\b", re.I)),
+        ("abstract_submission_deadline", re.compile(r"\b(?:(?:project\s+)?abstracts?\s+(?:submission(?:\s+deadline)?|must be uploaded|must be submitted)|abstract submission deadline|last date for (?:project )?abstracts?|abstracts? must be submitted by)\b", re.I)),
         ("equipment_deadline", re.compile(r"\b(?:equipment requirements? (?:must be submitted )?by|submit(?:ting)? equipment requirements? by|equipment deadline|(?:special )?equipment\b.{0,90}\b(?:submit|requirements?))", re.I)),
         ("announcement_date", re.compile(r"\b(?:announcement|results? (?:will be )?announced)\b", re.I)),
         ("setup_date", re.compile(r"\b(?:project )?setup and inspection\b", re.I)),
@@ -117,7 +117,7 @@ def extract_dates(text: str) -> list[dict[str, Any]]:
                 r"\b(?:(?:online\s+)?(?:examination\s+)?forms?|applications?|registration|portal)\b"
                 r".{0,75}\b(?:available|open|opens|start|starts|begin|begins)\b", re.I)),
             ("registration_deadline", re.compile(r"\b(?:last date for registration|registration deadline|registration closes|deadline for registration)\b", re.I)),
-            ("abstract_submission_deadline", re.compile(r"\b(?:(?:project\s+)?abstracts?\s+(?:submission|must be uploaded|must be submitted)|abstract submission deadline|last date for (?:project )?abstracts?|abstracts? must be submitted by)\b", re.I)),
+            ("abstract_submission_deadline", re.compile(r"\b(?:(?:project\s+)?abstracts?\s+(?:submission(?:\s+deadline)?|must be uploaded|must be submitted)|abstract submission deadline|last date for (?:project )?abstracts?|abstracts? must be submitted by)\b", re.I)),
             ("equipment_deadline", re.compile(r"\b(?:equipment requirements? (?:must be submitted )?by|submit(?:ting)? equipment requirements? by|equipment deadline|(?:special )?equipment\b.{0,90}\b(?:submit|requirements?))", re.I)),
             ("announcement_date", re.compile(r"\b(?:announcement|results? (?:will be )?announced)\b", re.I)),
             ("setup_date", re.compile(r"\b(?:project )?setup and inspection\b", re.I)),
