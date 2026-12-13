@@ -291,7 +291,7 @@ The scholarship amount and final selection date are not specified in this sample
                     date_label = item["date"]
                 label = "Possible deadline" if item["possibly_deadline"] else "Date mentioned"
                 evidence = escape_html_text(item["evidence"])
-                st.markdown(f"- **{date_label}** · {label}  \\n  <span class='small-muted'>{evidence}</span>", unsafe_allow_html=True)
+                st.markdown(f"- **{date_label}** · {label}  \n  <span class='small-muted'>{evidence}</span>", unsafe_allow_html=True)
         else:
             st.info("No unambiguous calendar dates were detected. Check the original notice manually.")
 
