@@ -19,7 +19,7 @@ from utils.database import (
     add_task, delete_task, get_notice, init_db, list_all_tasks, list_notices, list_tasks,
     save_notice, set_task_completed,
 )
-from utils.documents import read_pdf, validate_deadline_evidence
+from utils.documents import read_pdf, validate_deadline_evidence, validate_task_evidence
 
 st.set_page_config(
     page_title="NoticeSaathi | Student notice workspace",
