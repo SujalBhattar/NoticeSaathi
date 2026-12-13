@@ -22,6 +22,19 @@ class NoticeAITests(unittest.TestCase):
         self.assertEqual(payload["messages"][0]["role"], "system")
 
     @patch("utils.ai.urllib.request.urlopen")
+    def test_system_prompt_requires_page_evidence_for_key_facts(self, urlopen):
+        urlopen.return_value = self._mock_response({"message": {"content": "Deadline [Page 2]."}})
+        ask_notice_ai(
+            "[Page 2]\\nLast date is 15 January 2027.",
+            "What is the deadline?",
+            language="Hindi",
+        )
+        payload = json.loads(urlopen.call_args.args[0].data.decode("utf-8"))
+        prompt = payload["messages"][0]["content"]
+        self.assertIn("Always cite dates, deadlines, eligibility, fees", prompt)
+        self.assertIn("Respond in Hindi", prompt)
+
+    @patch("utils.ai.urllib.request.urlopen")
     def test_chat_history_is_included_in_order(self, urlopen):
         urlopen.return_value = self._mock_response({"message": {"content": "It is 15 January [Page 2]."}})
         history = [
