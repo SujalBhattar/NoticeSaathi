@@ -78,7 +78,7 @@ def extract_dates(text: str) -> list[dict[str, Any]]:
         ("verification_window", re.compile(
             r"\b(?:document )?verification(?: window| period)?\b", re.I)),
         ("opening_date", re.compile(
-            r"\b(?:online form|application|registration|portal)\s+"
+            r"\b(?:online form|forms?|applications?|registration|portal)\s+"
             r"(?:will be )?(?:available|open|opens|opens? from|start|starts|begin|begins)\b|"
             r"\b(?:opens?|available|starts?|begins?)\s+from\b", re.I)),
         ("submission_deadline", re.compile(
