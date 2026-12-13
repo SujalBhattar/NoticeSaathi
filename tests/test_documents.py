@@ -16,6 +16,17 @@ class DateExtractionTests(unittest.TestCase):
         dates = extract_dates("The last date to submit the form is 15/01/2027.")
         self.assertTrue(dates[0]["possibly_deadline"])
 
+
+    def test_hindi_month_name_date(self):
+        dates = extract_dates("आवेदन की अंतिम तिथि 15 जनवरी 2027 है।")
+        self.assertEqual(dates[0]["date"], "2027-01-15")
+        self.assertTrue(dates[0]["possibly_deadline"])
+
+    def test_bengali_month_name_date_and_digits(self):
+        dates = extract_dates("আবেদনের শেষ তারিখ ১৫ জানুয়ারি ২০২৭।")
+        self.assertEqual(dates[0]["date"], "2027-01-15")
+        self.assertTrue(dates[0]["possibly_deadline"])
+
     def test_invalid_calendar_date_is_ignored(self):
         self.assertEqual(extract_dates("The deadline is 32/13/2027."), [])
 
